@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
 import { readPhotos } from '../photos';
@@ -11,7 +12,6 @@ const Form = styled.form`
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding-bottom: 17px;
 `;
 
 const Avatar = styled.div`
@@ -78,11 +78,6 @@ const DateInput = styled(FieldLine)<{ $empty: boolean }>`
     opacity: 0;
     cursor: pointer;
   }
-`;
-
-const Footer = styled.div`
-  margin-top: auto;
-  padding-top: 32px;
 `;
 
 export function ProfileEditPage({ profile, onSave }: {
@@ -159,7 +154,7 @@ export function ProfileEditPage({ profile, onSave }: {
           </Field>
         </Fields>
         {error && <ErrorText role="alert">{error}</ErrorText>}
-        <Footer><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></Footer>
+        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
       </Form>
     </MobileLayout>
   );

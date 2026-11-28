@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { analyzeGift, type GiftDraft } from '../mock';
 import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
@@ -8,16 +9,14 @@ import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
 const Form = styled.form`
   display: flex;
   flex-direction: column;
-  min-height: clamp(270px, calc(100dvh - 419px), 433px);
+  flex: 1;
 
   h1 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
-  button { margin-top: auto; }
 `;
 
 const UrlField = styled.div`
   position: relative;
   margin-top: 27px;
-  margin-bottom: 16px;
 
   img { position: absolute; left: 0; top: 15px; pointer-events: none; }
   input { padding-left: 24px; }
@@ -65,9 +64,11 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
             onChange={(event) => { setLink(event.target.value); setError(''); }} />
           {error && <ErrorText role="alert">{error}</ErrorText>}
         </UrlField>
-        <PrimaryButton disabled={busy} type="submit">
-          <img alt="" src={asset('ai.svg')} />{busy ? '상품 정보 불러오는 중' : 'AI로 상품 정보 불러오기'}
-        </PrimaryButton>
+        <FormFooter>
+          <PrimaryButton disabled={busy} type="submit">
+            <img alt="" src={asset('ai.svg')} />{busy ? '상품 정보 불러오는 중' : 'AI로 상품 정보 불러오기'}
+          </PrimaryButton>
+        </FormFooter>
       </Form>
     </MobileLayout>
   );

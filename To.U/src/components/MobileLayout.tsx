@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import styled from 'styled-components';
 import { NavBar } from './NavBar';
+import { useKeyboardViewport } from './useKeyboardViewport';
 
 const Frame = styled.div`
   width: 100%;
   max-width: var(--mobile-width);
-  min-height: 100dvh;
+  min-height: calc(100dvh + var(--keyboard-scroll-space, 0px));
+  padding-bottom: var(--keyboard-scroll-space, 0px);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -22,8 +24,11 @@ const Content = styled.main<{ $showNav: boolean }>`
 `;
 
 export function MobileLayout({ children, showNav = false }: { children: ReactNode; showNav?: boolean }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useKeyboardViewport(frame);
+
   return (
-    <Frame>
+    <Frame ref={frame}>
       <Content $showNav={showNav}>{children}</Content>
       {showNav && <NavBar />}
     </Frame>

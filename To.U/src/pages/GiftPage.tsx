@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
 import { friends, type GiftDraft } from '../mock';
@@ -12,7 +13,6 @@ const GiftForm = styled.form`
   display: flex;
   flex-direction: column;
   margin-top: 15px;
-  padding-bottom: 17px;
 `;
 
 const Photos = styled.div`
@@ -95,11 +95,6 @@ const Memo = styled.textarea`
   border-radius: var(--radius);
   background: transparent;
   resize: none;
-`;
-
-const Footer = styled.div`
-  margin-top: auto;
-  padding-top: 32px;
 `;
 
 function RequiredLabel({ children, htmlFor }: { children: ReactNode; htmlFor: string }) {
@@ -196,7 +191,7 @@ export function GiftPage({ draft, onChange, onSave }: {
           </Field>
         </Fields>
         {error && <ErrorText role="alert">{error}</ErrorText>}
-        <Footer><PrimaryButton type="submit" disabled={busy}>등록하기</PrimaryButton></Footer>
+        <FormFooter><PrimaryButton type="submit" disabled={busy}>등록하기</PrimaryButton></FormFooter>
       </GiftForm>
     </MobileLayout>
   );
