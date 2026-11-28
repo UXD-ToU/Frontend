@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { wishlistAsset } from './data';
 
@@ -7,7 +7,15 @@ const Printer = styled.section`
   position: relative;
   margin-top: 26px;
 
-  &[data-scrollable] { touch-action: pan-x pinch-zoom; }
+  &[data-scrollable] {
+    touch-action: pan-x pinch-zoom;
+    cursor: grab;
+    user-select: none;
+
+    img, a { -webkit-user-drag: none; }
+    a { cursor: grab; }
+    &[data-dragging], &[data-dragging] a { cursor: grabbing; }
+  }
 `;
 
 const Slot = styled.img`
@@ -31,15 +39,19 @@ const feed = keyframes`
 
 const paperBorder = 18;
 const photoPeek = 47;
+const photoGap = 19;
 
 const Paper = styled.div<{ $count: number; $animate: boolean }>`
   --border: ${paperBorder}px;
   --peek: ${photoPeek}px;
   --trim: ${({ $count }) => $count > 1 ? 'calc(100cqw - var(--border) - var(--peek))' : '0px'};
+  --retracted: calc(var(--peek) - var(--border)
+    - ${({ $count }) => $count} * (100cqw - 2 * var(--border))
+    - ${({ $count }) => ($count - 1) * photoGap}px);
   display: grid;
-  gap: 19px;
+  gap: ${photoGap}px;
   padding: var(--border);
-  margin-top: calc(-1 * var(--trim) * (1 - var(--paper-travel, 0)));
+  margin-top: clamp(var(--retracted), var(--paper-offset, calc(-1 * var(--trim))), 0px);
   background: #fff;
   box-shadow: 0 3px 4px rgb(74 35 41 / 32%);
 
@@ -70,26 +82,21 @@ type Drag = {
 
 export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[]; animate?: boolean }) {
   const printer = useRef<HTMLElement>(null);
-  const opening = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
-  const travel = useRef(0);
-  const [progress, setProgress] = useState(0);
   const [interacted, setInteracted] = useState(false);
-  const scrollable = animate && photos.length > 1;
+  const scrollable = animate && photos.length > 0;
 
-  // Paper travel is the hidden part of the first photo, plus the top margin.
   function movePaper(delta: number) {
-    const range = (opening.current?.clientWidth ?? 0) - paperBorder - photoPeek;
-    if (range <= 0 || !delta) return 0;
-    const next = Math.max(0, Math.min(1, travel.current + delta / range));
-    const moved = (next - travel.current) * range;
-    if (moved) {
-      travel.current = next;
-      setProgress(next);
-      setInteracted(true);
-    }
-    return moved;
+    const strip = paper.current;
+    if (!strip || !delta) return;
+    const current = parseFloat(getComputedStyle(strip).marginTop);
+    // The rear edge has one photo sliver and the paper border left below the slot.
+    const retracted = Math.min(0, paperBorder + photoPeek - strip.offsetHeight);
+    const next = Math.max(retracted, Math.min(0, current + delta));
+    strip.style.setProperty('--paper-offset', `${next}px`);
+    setInteracted(true);
   }
 
   useEffect(() => {
@@ -98,7 +105,8 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
     function wheel(event: WheelEvent) {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
-      if (movePaper(event.deltaY * unit)) event.preventDefault();
+      event.preventDefault();
+      movePaper(event.deltaY * unit);
     }
     node.addEventListener('wheel', wheel, { passive: false });
     return () => node.removeEventListener('wheel', wheel);
@@ -106,7 +114,10 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
 
   function begin(event: PointerEvent<HTMLElement>) {
     suppressClick.current = false;
-    if (!scrollable || event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (!scrollable || event.button !== 0 || !event.isPrimary) return;
+    if (event.pointerType === 'mouse' && event.target instanceof Element) {
+      event.target.setPointerCapture(event.pointerId);
+    }
     drag.current = {
       id: event.pointerId, x: event.clientX, startY: event.clientY, y: event.clientY, moved: false,
       link: event.target instanceof Element ? event.target.closest('a') : null,
@@ -122,18 +133,19 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
       if (vertical < 6 || vertical < horizontal) return;
       current.moved = true;
       suppressClick.current = true;
+      event.currentTarget.setAttribute('data-dragging', '');
     }
-    const delta = current.y - event.clientY;
+    const delta = event.clientY - current.y;
     current.y = event.clientY;
-    const remaining = delta - movePaper(delta);
-    if (Math.abs(remaining) >= 1) window.scrollBy(0, remaining);
+    movePaper(delta);
   }
 
   function end(event: PointerEvent<HTMLElement>) {
     const current = drag.current;
     if (!current || current.id !== event.pointerId) return;
     drag.current = null;
-    if (event.type !== 'pointerup' || current.moved || !current.link ||
+    event.currentTarget.removeAttribute('data-dragging');
+    if (event.type !== 'pointerup' || event.pointerType === 'mouse' || current.moved || !current.link ||
         Math.hypot(event.clientX - current.x, event.clientY - current.startY) >= 6) return;
 
     // Treat a stationary touch as a tap while the browser filters gestures in the printer.
@@ -144,7 +156,8 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
   return (
     <Printer ref={printer} data-scrollable={scrollable ? '' : undefined}
       aria-label={scrollable ? '포토부스 사진' : undefined} tabIndex={scrollable ? 0 : undefined}
-      onPointerDown={begin} onPointerMove={swipe} onPointerUp={end} onPointerCancel={end}
+      onPointerDown={begin} onPointerMove={swipe} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
+      onDragStart={(event) => { if (scrollable) event.preventDefault(); }}
       onClickCapture={(event) => {
         if (!suppressClick.current || !event.detail) return;
         event.preventDefault();
@@ -153,13 +166,15 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
       }}
       onKeyDown={(event) => {
         if (!scrollable || event.altKey || event.ctrlKey || event.metaKey) return;
-        const amount = { ArrowDown: 45, ArrowUp: -45, End: 1000, Home: -1000 }[event.key];
-        if (amount && movePaper(amount)) event.preventDefault();
+        const amount = { ArrowDown: 45, ArrowUp: -45, End: Infinity, Home: -Infinity }[event.key];
+        if (!amount) return;
+        event.preventDefault();
+        movePaper(amount);
       }}>
       <Slot src={wishlistAsset('printer.svg')} alt="" draggable={false} />
       {photos.length > 0 && (
-        <Window ref={opening}>
-          <Paper $count={photos.length} $animate={animate && !interacted} style={{ '--paper-travel': progress } as CSSProperties}>{photos}</Paper>
+        <Window>
+          <Paper ref={paper} $count={photos.length} $animate={animate && !interacted}>{photos}</Paper>
         </Window>
       )}
     </Printer>
