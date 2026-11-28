@@ -6,6 +6,7 @@ import { BirthdayField } from '../components/BirthdayField';
 import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
+import { ProfilePhotoCrop } from '../components/ProfilePhotoCrop';
 import { readPhotos } from '../photos';
 import { asset, FieldLine, PrimaryButton } from '../styles';
 import type { Profile } from './ProfilePage';
@@ -66,6 +67,7 @@ export function ProfileEditPage({ profile, onSave }: {
   const [draft, setDraft] = useState(profile);
   const notify = useToast();
   const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [photoToCrop, setPhotoToCrop] = useState('');
   const close = () => navigate('/profile', { replace: true });
 
   async function selectPhoto(files: FileList | null) {
@@ -73,7 +75,7 @@ export function ProfileEditPage({ profile, onSave }: {
     setLoadingPhoto(true);
     try {
       const [photo] = await readPhotos(files, 1);
-      setDraft((current) => ({ ...current, photo }));
+      setPhotoToCrop(photo);
     } catch {
       notify('프로필 사진을 불러오지 못했어요. 이미지 파일을 다시 선택해 주세요.', 'alert');
     } finally {
@@ -127,6 +129,11 @@ export function ProfileEditPage({ profile, onSave }: {
         </Fields>
         <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
       </Form>
+      {photoToCrop && <ProfilePhotoCrop source={photoToCrop} onCancel={() => setPhotoToCrop('')}
+        onApply={(photo) => {
+          setDraft((current) => ({ ...current, photo }));
+          setPhotoToCrop('');
+        }} />}
     </MobileLayout>
   );
 }
