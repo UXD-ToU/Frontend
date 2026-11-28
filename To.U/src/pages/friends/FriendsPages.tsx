@@ -147,7 +147,9 @@ const Fields = styled.div`
 
 export function FriendsPage() {
   const [query, setQuery] = useState('');
-  const results = useFriends().filter((friend) => !friend.removed && friend.name.includes(query.trim()));
+  const results = useFriends()
+    .filter((friend) => !friend.removed && friend.name.includes(query.trim()))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'));
 
   return (
     <MobileLayout showNav>
