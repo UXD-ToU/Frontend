@@ -13,6 +13,8 @@ const Wrapper = styled.div`
 const DateInput = styled(FieldLine)<{ $empty: boolean }>`
   color: ${({ $empty }) => $empty ? 'transparent' : 'inherit'};
   padding-right: 26px;
+  text-align: left;
+  &::-webkit-date-and-time-value { text-align: left; }
   &:focus { color: inherit; }
   &::-webkit-calendar-picker-indicator {
     position: absolute;

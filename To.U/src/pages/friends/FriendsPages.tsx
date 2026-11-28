@@ -1,6 +1,6 @@
 import { ConfirmDialog, useToast } from '../../components/Feedback';
 import { startTransition, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { BirthdayField } from '../../components/BirthdayField';
 import { FormFooter } from '../../components/FormFooter';
@@ -174,6 +174,7 @@ export function FriendsPage() {
 
 export function FriendDetailPage({ onRemove }: { onRemove: (id: string) => void }) {
   const { friendId } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const notify = useToast();
@@ -184,7 +185,7 @@ export function FriendDetailPage({ onRemove }: { onRemove: (id: string) => void 
 
   return (
     <MobileLayout>
-      <PageHeader onBack={() => navigate('/friends')} />
+      <PageHeader onBack={() => navigate(state?.fromHome === true ? '/' : '/friends')} />
       <Summary>
         <Portrait src={friendAvatar(friend, true)} alt="" />
         <h1>{friend.name}</h1>

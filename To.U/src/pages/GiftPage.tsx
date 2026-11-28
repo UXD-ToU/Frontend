@@ -17,6 +17,10 @@ const GiftForm = styled.form`
   margin-top: 15px;
 `;
 
+const RegisterButton = styled(PrimaryButton)`
+  &:disabled { background: var(--gray); color: #757575; opacity: 1; }
+`;
+
 const Photos = styled.div`
   display: flex;
   gap: 14px;
@@ -106,7 +110,7 @@ function RequiredLabel({ children, htmlFor }: { children: ReactNode; htmlFor: st
 export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath = 'friends', editing = false }: {
   draft: GiftDraft;
   onChange: (patch: Partial<GiftDraft>) => void;
-  onSave: () => void;
+  onSave: () => string | void;
   returnTo?: string;
   friendPickerPath?: string;
   editing?: boolean;
@@ -119,6 +123,9 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
   const friends = useFriends();
   const friendName = editing && draft.friendId === 'tou' ? 'To.U'
     : friends.find(({ id, removed }) => id === draft.friendId && (editing || !removed))?.name;
+
+  const validPrice = Boolean(draft.price) && Number.isSafeInteger(Number(draft.price)) && Number(draft.price) >= 0;
+  const canSave = Boolean(draft.name.trim() && friendName && validPrice) && !busy;
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -135,16 +142,9 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.name.trim()) {
-      notify('상품명을 입력해 주세요.', 'alert');
-    } else if (!friendName) {
-      notify('선물할 친구를 선택해 주세요.', 'alert');
-    } else if (!draft.price || !Number.isSafeInteger(Number(draft.price)) || Number(draft.price) < 0) {
-      notify('가격을 입력해 주세요.', 'alert');
-    } else {
-      onSave();
-      navigate(returnTo ?? '/', { replace: true });
-    }
+    if (!canSave) return;
+    const destination = onSave();
+    navigate(returnTo ?? destination ?? '/', { replace: true });
   }
 
   return (
@@ -198,7 +198,7 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
             <Memo id="gift-memo" value={draft.memo} onChange={(event) => onChange({ memo: event.target.value })} />
           </Field>
         </Fields>
-        <FormFooter><PrimaryButton type="submit" disabled={busy}>등록하기</PrimaryButton></FormFooter>
+        <FormFooter><RegisterButton type="submit" disabled={!canSave}>등록하기</RegisterButton></FormFooter>
       </GiftForm>
     </MobileLayout>
   );

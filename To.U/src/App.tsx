@@ -16,7 +16,8 @@ import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
 import { ProfilePage, type Profile } from './pages/ProfilePage';
 import { ProfileEditPage } from './pages/ProfileEditPage';
-import { initialWishlistGifts, type WishlistGift } from './pages/wishlist/data';
+import { TournamentMatchPage } from './pages/TournamentMatchPage';
+import { giftPath, initialWishlistGifts, type WishlistGift } from './pages/wishlist/data';
 import { WishlistEditFlow } from './pages/wishlist/WishlistEditFlow';
 import { RecipientWishlistPage, WishlistGiftPage, WishlistPage } from './pages/wishlist/WishlistPages';
 
@@ -58,6 +59,7 @@ export function App() {
     setGifts((current) => [gift, ...current]);
     setDraft(emptyDraft);
     notify('선물 후보를 등록했어요.');
+    return giftPath(gift.id);
   }
 
   function saveFriend(updated: Friend) {
@@ -75,6 +77,7 @@ export function App() {
         <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
           onSelect={(friendId) => updateDraft({ friendId })} />} />
         <Route path="tournaments" element={<TournamentPage />} />
+        <Route path="tournaments/pink" element={<TournamentMatchPage />} />
         <Route path="wishlist" element={<WishlistPage gifts={gifts} />} />
         <Route path="wishlist/:friendId" element={<RecipientWishlistPage gifts={gifts} />} />
         <Route path="wishlist/gifts/:giftId" element={<WishlistGiftPage gifts={gifts}
