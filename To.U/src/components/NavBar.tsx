@@ -62,7 +62,7 @@ const tabs = [
 
 export function NavBar() {
   const { pathname } = useLocation();
-  const selected = pathname === '/tournaments' ? '/' : pathname;
+  const selected = ['/tournaments', '/profile'].includes(pathname) ? '/' : pathname;
 
   return (
     <Bottom>

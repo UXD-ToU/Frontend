@@ -9,6 +9,8 @@ import { FriendPickerPage } from './pages/FriendPickerPage';
 import { GiftPage } from './pages/GiftPage';
 import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
+import { ProfilePage, type Profile } from './pages/ProfilePage';
+import { ProfileEditPage } from './pages/ProfileEditPage';
 
 const Section = styled.section`
   margin-top: 38px;
@@ -59,6 +61,8 @@ export function App() {
   const { pathname } = useLocation();
   const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
   const [gifts, setGifts] = useState<Array<GiftDraft & { id: string }>>([]);
+  const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
+  const [notifications, setNotifications] = useState(true);
   const [notice, setNotice] = useState(false);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -83,7 +87,7 @@ export function App() {
   return (
     <>
       <Routes>
-        <Route index element={<HomePage onStart={setDraft} />} />
+        <Route index element={<HomePage onStart={setDraft} profilePhoto={profile.photo} />} />
         <Route path="gifts/link" element={<LinkPage initialUrl={draft.sourceUrl} onStart={setDraft} />} />
         <Route path="gifts/new" element={<GiftPage draft={draft} onChange={updateDraft} onSave={saveGift} />} />
         <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
@@ -101,7 +105,9 @@ export function App() {
         </TabPage>} />
         <Route path="friends" element={<TabPage title="친구"><p>친구 화면은 준비 중이에요.</p></TabPage>} />
         <Route path="community" element={<TabPage title="커뮤니티"><p>커뮤니티 화면은 준비 중이에요.</p></TabPage>} />
-        <Route path="profile" element={<TabPage title="마이페이지"><p>마이페이지는 준비 중이에요.</p></TabPage>} />
+        <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
+          onToggleNotifications={() => setNotifications((enabled) => !enabled)} />} />
+        <Route path="profile/edit" element={<ProfileEditPage profile={profile} onSave={setProfile} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {notice && <Notification role="status">선물 후보를 등록했어요.</Notification>}

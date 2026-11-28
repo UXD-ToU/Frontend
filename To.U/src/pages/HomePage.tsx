@@ -14,7 +14,7 @@ const HomeHeader = styled.header`
   justify-content: space-between;
 
   h1 img { width: 49px; height: 35px; }
-  a img { width: 40px; height: 40px; border-radius: 50%; }
+  a img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 `;
 
 const Register = styled.section`
@@ -133,7 +133,7 @@ const Recent = styled.section`
 
 const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => a.days - b.days);
 
-export function HomePage({ onStart }: { onStart: (draft: GiftDraft) => void }) {
+export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft) => void; profilePhoto: string }) {
   const navigate = useNavigate();
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -158,7 +158,7 @@ export function HomePage({ onStart }: { onStart: (draft: GiftDraft) => void }) {
     <MobileLayout showNav>
       <HomeHeader>
         <h1><img src={asset("logo.png")} alt="ToU" /></h1>
-        <Link to="/profile" aria-label="마이페이지"><img src={asset('profile.png')} alt="" /></Link>
+        <Link to="/profile" aria-label="마이페이지"><img src={profilePhoto || asset('profile.png')} alt="" /></Link>
       </HomeHeader>
       <Register>
         <h2>선물 후보 등록하기</h2>
