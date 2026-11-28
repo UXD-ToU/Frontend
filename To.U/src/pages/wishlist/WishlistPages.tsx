@@ -1,6 +1,7 @@
-import { startTransition } from 'react';
+import { startTransition, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
+import { ConfirmDialog, useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { asset } from '../../styles';
@@ -227,6 +228,8 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
   const { giftId } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const notify = useToast();
   const gift = gifts.find(({ id }) => id === giftId);
   if (!gift) return <Navigate to="/wishlist" replace />;
   const back = wishlistPath(gift.friendId) + search;
@@ -245,16 +248,19 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
         <Link to={`${giftPath(gift.id)}/edit${search}`}>
           <span><img src={asset('profile-pencil.svg')} alt="" /></span>수정하기
         </Link>
-        <button type="button" onClick={() => {
-          if (!window.confirm('이 선물 후보를 삭제할까요?')) return;
+        <button type="button" onClick={() => setConfirming(true)}>
+          <img src={wishlistAsset('delete-icon.svg')} alt="" />삭제하기
+        </button>
+      </Actions>
+      {confirming && <ConfirmDialog title="이 선물 후보를 삭제할까요?" confirmLabel="삭제하기"
+        onCancel={() => setConfirming(false)} onConfirm={() => {
+          setConfirming(false);
           startTransition(() => {
             onDelete(gift.id);
             navigate(back, { replace: true });
           });
-        }}>
-          <img src={wishlistAsset('delete-icon.svg')} alt="" />삭제하기
-        </button>
-      </Actions>
+          notify('선물 후보를 삭제했어요.');
+        }} />}
       <ShopLink href={`https://www.coupang.com/np/search?q=${encodeURIComponent(gift.name)}`}
         target="_blank" rel="noopener noreferrer">쿠팡 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
     </MobileLayout>

@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { useToast } from '../components/Feedback';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
 import { asset } from '../styles';
@@ -84,19 +84,13 @@ const Switch = styled.span<{ $on: boolean }>`
   }
 `;
 
-const Status = styled.p`
-  margin-top: 14px;
-  font-size: 14px;
-  color: #666;
-`;
-
 export function ProfilePage({ profile, notifications, onToggleNotifications }: {
   profile: Profile;
   notifications: boolean;
   onToggleNotifications: () => void;
 }) {
   const navigate = useNavigate();
-  const [message, setMessage] = useState('');
+  const notify = useToast();
 
   return (
     <MobileLayout showNav>
@@ -110,7 +104,7 @@ export function ProfilePage({ profile, notifications, onToggleNotifications }: {
       </Card>
       <Settings aria-label="설정">
         <li>
-          <Row type="button" onClick={() => setMessage('계정 관리는 준비 중이에요.')}>
+          <Row type="button" onClick={() => notify('계정 관리는 준비 중이에요.')}>
             계정 관리<img alt="" src={asset('profile-row-chevron.svg')} />
           </Row>
         </li>
@@ -120,12 +114,11 @@ export function ProfilePage({ profile, notifications, onToggleNotifications }: {
           </Row>
         </li>
         <li>
-          <Row type="button" onClick={() => setMessage('이용약관은 준비 중이에요.')}>
+          <Row type="button" onClick={() => notify('이용약관은 준비 중이에요.')}>
             이용약관<img alt="" src={asset('profile-row-chevron.svg')} />
           </Row>
         </li>
       </Settings>
-      {message && <Status role="status">{message}</Status>}
     </MobileLayout>
   );
 }

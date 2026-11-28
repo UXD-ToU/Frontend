@@ -1,3 +1,4 @@
+import { useToast } from '../components/Feedback';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -6,7 +7,7 @@ import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
 import { readPhotos } from '../photos';
-import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
+import { asset, FieldLine, PrimaryButton } from '../styles';
 import type { Profile } from './ProfilePage';
 
 const Form = styled.form`
@@ -63,19 +64,18 @@ export function ProfileEditPage({ profile, onSave }: {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(profile);
-  const [error, setError] = useState('');
+  const notify = useToast();
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const close = () => navigate('/profile', { replace: true });
 
   async function selectPhoto(files: FileList | null) {
     if (!files?.length) return;
-    setError('');
     setLoadingPhoto(true);
     try {
       const [photo] = await readPhotos(files, 1);
       setDraft((current) => ({ ...current, photo }));
     } catch {
-      setError('프로필 사진을 불러오지 못했어요. 이미지 파일을 다시 선택해 주세요.');
+      notify('프로필 사진을 불러오지 못했어요. 이미지 파일을 다시 선택해 주세요.', 'alert');
     } finally {
       setLoadingPhoto(false);
     }
@@ -86,7 +86,7 @@ export function ProfileEditPage({ profile, onSave }: {
     const name = draft.name.trim();
     const nickname = draft.nickname.trim();
     if (!name || !nickname) {
-      setError('이름과 커뮤니티 닉네임을 입력해 주세요.');
+      notify('이름과 커뮤니티 닉네임을 입력해 주세요.', 'alert');
       return;
     }
     onSave({ ...draft, name, nickname });
@@ -125,7 +125,6 @@ export function ProfileEditPage({ profile, onSave }: {
               onChange={(birthday) => setDraft({ ...draft, birthday })} />
           </Field>
         </Fields>
-        {error && <ErrorText role="alert">{error}</ErrorText>}
         <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
       </Form>
     </MobileLayout>

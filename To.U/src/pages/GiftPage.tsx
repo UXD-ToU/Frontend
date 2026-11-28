@@ -1,3 +1,4 @@
+import { useToast } from '../components/Feedback';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -7,7 +8,7 @@ import { PageHeader } from '../components/PageHeader';
 import type { GiftDraft } from '../mock';
 import { useFriends } from './friends/friendData';
 import { readPhotos } from '../photos';
-import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
+import { asset, FieldLine, PrimaryButton } from '../styles';
 
 const GiftForm = styled.form`
   flex: 1;
@@ -112,7 +113,7 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
 }) {
   const navigate = useNavigate();
   const picker = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
+  const notify = useToast();
   const [busy, setBusy] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);
   const friends = useFriends();
@@ -121,13 +122,12 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
-    setError('');
     setBusy(true);
     try {
       const photos = await readPhotos(files, 5 - draft.images.length);
       onChange({ images: [...draft.images, ...photos] });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.');
+      notify(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.', 'alert');
     } finally {
       setBusy(false);
     }
@@ -136,11 +136,11 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.name.trim()) {
-      setError('상품명을 입력해 주세요.');
+      notify('상품명을 입력해 주세요.', 'alert');
     } else if (!friendName) {
-      setError('선물할 친구를 선택해 주세요.');
+      notify('선물할 친구를 선택해 주세요.', 'alert');
     } else if (!draft.price || !Number.isSafeInteger(Number(draft.price)) || Number(draft.price) < 0) {
-      setError('가격을 입력해 주세요.');
+      notify('가격을 입력해 주세요.', 'alert');
     } else {
       onSave();
       navigate(returnTo ?? '/', { replace: true });
@@ -198,7 +198,6 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
             <Memo id="gift-memo" value={draft.memo} onChange={(event) => onChange({ memo: event.target.value })} />
           </Field>
         </Fields>
-        {error && <ErrorText role="alert">{error}</ErrorText>}
         <FormFooter><PrimaryButton type="submit" disabled={busy}>등록하기</PrimaryButton></FormFooter>
       </GiftForm>
     </MobileLayout>

@@ -58,10 +58,4 @@ export const FieldLine = styled.input`
   &:focus { border-color: var(--accent); outline: none; }
 `;
 
-export const ErrorText = styled.p`
-  margin-top: 8px;
-  color: #aa294e;
-  font-size: 14px;
-`;
-
 export const asset = (name: string) => `/figma/${name}`;

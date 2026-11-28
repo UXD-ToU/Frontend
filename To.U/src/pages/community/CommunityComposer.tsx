@@ -1,3 +1,4 @@
+import { useToast } from '../../components/Feedback';
 import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -5,7 +6,7 @@ import { FormFooter } from '../../components/FormFooter';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { readPhotos } from '../../photos';
-import { ErrorText, FieldLine } from '../../styles';
+import { FieldLine } from '../../styles';
 import { communityAsset, type PollDraft, type PostDraft } from './data';
 
 const Publish = styled.button`
@@ -132,18 +133,17 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish }: {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const notify = useToast();
   const ready = Boolean(draft.title.trim() && draft.body.trim()) && !busy;
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
-    setError('');
     try {
       const photos = await readPhotos(files, 5 - draft.photos.length);
       setDraft((current) => ({ ...current, photos: [...current.photos, ...photos] }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.');
+      notify(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.', 'alert');
     } finally {
       setBusy(false);
     }
@@ -174,7 +174,6 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish }: {
           ))}
           {draft.poll && <p>투표 · {draft.poll.choices.join(' / ')}</p>}
         </Attachments>
-        {error && <ErrorText role="alert">{error}</ErrorText>}
         <input ref={input} type="file" hidden multiple accept="image/*" onChange={(event) => {
           void addPhotos(event.currentTarget.files);
           event.currentTarget.value = '';

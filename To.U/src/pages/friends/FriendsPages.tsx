@@ -1,3 +1,4 @@
+import { ConfirmDialog, useToast } from '../../components/Feedback';
 import { startTransition, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
@@ -7,7 +8,7 @@ import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import type { Friend } from '../../mock';
 import { readPhotos } from '../../photos';
-import { asset, ErrorText, FieldLine, PrimaryButton } from '../../styles';
+import { asset, FieldLine, PrimaryButton } from '../../styles';
 import { friendAvatar, useFriends } from './friendData';
 
 const ListHeader = styled.header`
@@ -174,6 +175,8 @@ export function FriendsPage() {
 export function FriendDetailPage({ onRemove }: { onRemove: (id: string) => void }) {
   const { friendId } = useParams();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const notify = useToast();
   const friend = useFriends().find(({ id, removed }) => id === friendId && !removed);
   if (!friend) return <Navigate to="/friends" replace />;
   const [, month, day] = friend.birthday.split('-');
@@ -190,14 +193,17 @@ export function FriendDetailPage({ onRemove }: { onRemove: (id: string) => void 
       </Summary>
       <DetailActions>
         <Link to="edit">정보 수정</Link>
-        <PrimaryButton type="button" onClick={() => {
-          if (!window.confirm(`${friend.name} 님을 친구 목록에서 삭제할까요?`)) return;
+        <PrimaryButton type="button" onClick={() => setConfirming(true)}>친구 삭제</PrimaryButton>
+      </DetailActions>
+      {confirming && <ConfirmDialog title={`${friend.name} 님을 친구 목록에서 삭제할까요?`} confirmLabel="삭제하기"
+        onCancel={() => setConfirming(false)} onConfirm={() => {
+          setConfirming(false);
           startTransition(() => {
             onRemove(friend.id);
             navigate('/friends', { replace: true });
           });
-        }}>친구 삭제</PrimaryButton>
-      </DetailActions>
+          notify('친구를 삭제했어요.');
+        }} />}
     </MobileLayout>
   );
 }
@@ -207,17 +213,16 @@ function Editor({ initial, onSave }: { initial?: Friend; onSave: (friend: Friend
   const fileInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Friend>(initial ?? { id: '', name: '', birthday: '', relation: '', photo: '' });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const notify = useToast();
 
   async function selectPhoto(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
-    setError('');
     try {
       const [photo] = await readPhotos(files, 1);
       setDraft((current) => ({ ...current, photo }));
     } catch {
-      setError('사진을 불러오지 못했어요.');
+      notify('사진을 불러오지 못했어요.', 'alert');
     } finally {
       setBusy(false);
     }
@@ -227,7 +232,7 @@ function Editor({ initial, onSave }: { initial?: Friend; onSave: (friend: Friend
     event.preventDefault();
     const name = draft.name.trim();
     if (!name) {
-      setError('이름을 입력해 주세요.');
+      notify('이름을 입력해 주세요.', 'alert');
       return;
     }
     const friend = { ...draft, id: draft.id || crypto.randomUUID(), name, relation: draft.relation.trim() };
@@ -268,7 +273,6 @@ function Editor({ initial, onSave }: { initial?: Friend; onSave: (friend: Friend
               onChange={(event) => setDraft({ ...draft, relation: event.target.value })} />
           </div>
         </Fields>
-        {error && <ErrorText role="alert">{error}</ErrorText>}
         <FormFooter><PrimaryButton type="submit" disabled={busy}>등록하기</PrimaryButton></FormFooter>
       </EditForm>
     </MobileLayout>

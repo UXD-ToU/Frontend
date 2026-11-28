@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { asset } from '../../styles';
@@ -142,7 +143,7 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Category | '전체'>('전체');
   const [slide, setSlide] = useState(0);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notify = useToast();
   const [read, setRead] = useState(false);
   const filtered = posts.filter((post) => filter === '전체' || post.category === filter);
   const hot = filtered.filter((post) => post.hot);
@@ -155,8 +156,8 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
       {board ? <PageHeader title={title} onBack={() => navigate('/community')} /> : (
         <Header>
           <h1>커뮤니티</h1>
-          <button type="button" aria-label="알림" aria-expanded={notificationsOpen} onClick={() => {
-            setNotificationsOpen((open) => !open);
+          <button type="button" aria-label="알림" onClick={() => {
+            notify('새 알림이 없어요.');
             setRead(true);
           }}>
             <img src={communityAsset('bell')} alt="" />
@@ -164,7 +165,6 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
           </button>
         </Header>
       )}
-      {notificationsOpen && <Status role="status">새 알림이 없어요.</Status>}
       <Filters aria-label="게시글 분류">
         {(['전체', '친구', '연인'] as const).map((category) => (
           <button type="button" key={category} aria-pressed={filter === category}

@@ -1,10 +1,11 @@
+import { useToast } from '../components/Feedback';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
 import { TournamentGrid } from '../components/TournamentGrid';
 import { analyzeGift, type GiftDraft } from '../mock';
-import { asset, ErrorText } from '../styles';
+import { asset } from '../styles';
 import { useFriends } from './friends/friendData';
 import { readPhotos } from '../photos';
 
@@ -139,18 +140,17 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
   const nextBirthday = friends.find(({ id }) => id === 'yujin');
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const notify = useToast();
 
   async function registerPhotos(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
-    setError('');
     try {
       const photos = await readPhotos(files, 5);
       onStart(await analyzeGift({ photos }));
       navigate('/gifts/new');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.');
+      notify(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.', 'alert');
     } finally {
       setBusy(false);
     }
@@ -175,7 +175,6 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
           </button>
           <Link to="/gifts/link"><span><img alt="" src={asset('chain.svg')} /></span>링크로 등록</Link>
         </Actions>
-        {error && <ErrorText role="alert">{error}</ErrorText>}
       </Register>
       <Birthday>
         {nextBirthday && <BirthdaySummary>

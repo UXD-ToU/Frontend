@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { useToast } from './components/Feedback';
 import { MobileLayout } from './components/MobileLayout';
 import { PageHeader } from './components/PageHeader';
 import { TournamentGrid } from './components/TournamentGrid';
@@ -26,19 +27,6 @@ const Section = styled.section`
   a { color: #a63054; }
 `;
 
-const Notification = styled.p`
-  position: fixed;
-  z-index: 2;
-  bottom: calc(var(--nav-offset) + 70px);
-  left: 50%;
-  translate: -50%;
-  border-radius: 999px;
-  padding: 12px 20px;
-  background: var(--ink);
-  color: white;
-  white-space: nowrap;
-`;
-
 function TournamentPage() {
   const navigate = useNavigate();
   return (
@@ -57,15 +45,9 @@ export function App() {
   const [gifts, setGifts] = useState<WishlistGift[]>(initialWishlistGifts);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
-  const [notice, setNotice] = useState(false);
+  const notify = useToast();
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname, search]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(false), 2800);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   function updateDraft(patch: Partial<GiftDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -75,7 +57,7 @@ export function App() {
     const gift = { ...draft, name: draft.name.trim(), id: crypto.randomUUID() };
     setGifts((current) => [gift, ...current]);
     setDraft(emptyDraft);
-    setNotice(true);
+    notify('선물 후보를 등록했어요.');
   }
 
   function saveFriend(updated: Friend) {
@@ -111,7 +93,6 @@ export function App() {
         <Route path="profile/edit" element={<ProfileEditPage profile={profile} onSave={setProfile} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {notice && <Notification role="status">선물 후보를 등록했어요.</Notification>}
     </FriendsContext.Provider>
   );
 }

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { FieldLine } from '../../styles';
@@ -148,12 +149,6 @@ const More = styled.div`
   }
 `;
 
-const Status = styled.p`
-  margin-top: 10px;
-  font-size: 14px;
-  color: #666;
-`;
-
 function PollWidget({ poll, onVote }: { poll: Poll; onVote: (choices: number[]) => void }) {
   const [selected, setSelected] = useState<number[]>([]);
   const total = poll.counts.reduce((sum, count) => sum + count, 0);
@@ -194,7 +189,7 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
   const [more, setMore] = useState(false);
   const [commenting, setCommenting] = useState(false);
   const [comment, setComment] = useState('');
-  const [status, setStatus] = useState('');
+  const notify = useToast();
 
   function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -210,12 +205,12 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
         await navigator.share({ title: post.title, url: location.href });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(location.href);
-        setStatus('게시글 링크를 복사했어요.');
+        notify('게시글 링크를 복사했어요.');
       } else {
-        setStatus('주소창에서 게시글 링크를 복사해 주세요.');
+        notify('주소창에서 게시글 링크를 복사해 주세요.');
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('게시글 링크를 공유하지 못했어요.');
+      if (!(error instanceof DOMException && error.name === 'AbortError')) notify('게시글 링크를 공유하지 못했어요.', 'alert');
     }
     setMore(false);
   }
@@ -245,7 +240,6 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
         }}><img src={communityAsset('detail-comment')} alt="" />댓글 {commentTotal(post)}</button>
         <button type="button" onClick={() => void share()}><img src={communityAsset('share')} alt="" />공유</button>
       </Toolbar>
-      {status && <Status role="status">{status}</Status>}
       {commenting && (
         <CommentForm onSubmit={submitComment}>
           <FieldLine ref={input} value={comment} aria-label="댓글 내용" placeholder="댓글을 입력해 주세요"

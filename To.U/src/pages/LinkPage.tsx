@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { FormFooter } from '../components/FormFooter';
 import { PageHeader } from '../components/PageHeader';
+import { useToast } from '../components/Feedback';
 import { MobileLayout } from '../components/MobileLayout';
 import { analyzeGift, type GiftDraft } from '../mock';
-import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
+import { asset, FieldLine, PrimaryButton } from '../styles';
 
 const Form = styled.form`
   display: flex;
@@ -27,7 +28,8 @@ const UrlField = styled.div`
 export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart: (draft: GiftDraft) => void }) {
   const navigate = useNavigate();
   const [link, setLink] = useState(initialUrl);
-  const [error, setError] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const notify = useToast();
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +41,8 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
       url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`);
       if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) throw new Error();
     } catch {
-      setError('올바른 상품 링크를 입력해 주세요.');
+      setInvalid(true);
+      notify('올바른 상품 링크를 입력해 주세요.', 'alert');
       return;
     }
 
@@ -48,7 +51,7 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
       onStart(await analyzeGift({ url: url.href }));
       navigate('/gifts/new');
     } catch {
-      setError('상품 정보를 불러오지 못했어요.');
+      notify('상품 정보를 불러오지 못했어요.', 'alert');
     } finally {
       setBusy(false);
     }
@@ -63,9 +66,8 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
           <img alt="" src={asset('link.svg')} />
           <FieldLine type="text" inputMode="url" autoCapitalize="none" autoComplete="url"
             aria-label="상품 링크" placeholder="naver.com" value={link}
-            aria-invalid={Boolean(error)}
-            onChange={(event) => { setLink(event.target.value); setError(''); }} />
-          {error && <ErrorText role="alert">{error}</ErrorText>}
+            aria-invalid={invalid}
+            onChange={(event) => { setLink(event.target.value); setInvalid(false); }} />
         </UrlField>
         <FormFooter>
           <PrimaryButton disabled={busy} type="submit">
