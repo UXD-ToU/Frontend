@@ -154,14 +154,16 @@ function priceText(price: string) {
 }
 
 function GiftPhoto({ gift }: { gift: WishlistGift }) {
-  return gift.images[0]
-    ? <img src={gift.images[0]} alt="" />
+  const [failedSource, setFailedSource] = useState<string>();
+  const source = gift.images[0];
+  return source && source !== failedSource
+    ? <img src={source} alt="" onError={() => setFailedSource(source)} />
     : <span className="photo-placeholder" aria-label="사진 없음" role="img" />;
 }
 
 export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const visible = [selfRecipient, ...useFriends()].filter(({ id, removed }) =>
-    (!removed && displayedRecipients.includes(id)) || gifts.some((gift) => gift.friendId === id),
+    !removed || gifts.some((gift) => gift.friendId === id),
   );
 
   return (
@@ -187,10 +189,11 @@ export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
 export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const navigate = useNavigate();
   const { friendId } = useParams();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const recipient = [selfRecipient, ...useFriends()].find(({ id }) => id === friendId);
   if (!recipient) return <Navigate to="/wishlist" replace />;
 
+  const fromHome = state?.fromHome === true;
   const grid = new URLSearchParams(search).get('view') === 'grid';
   const collection = gifts.filter((gift) => gift.friendId === recipient.id);
   const path = wishlistPath(recipient.id);
@@ -198,10 +201,10 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
 
   return (
     <MobileLayout showNav background={grid ? '#f7f7f7' : Pink}>
-      <PageHeader onBack={() => navigate('/wishlist')} title={
+      <PageHeader onBack={() => navigate(fromHome ? '/' : '/wishlist')} title={
         <PersonHeading><strong>{recipient.id === 'tou' ? '나' : recipient.name}</strong>{recipient.id === 'tou' ? '를' : '을'} 위한 위시리스트</PersonHeading>
       } action={
-        <ViewToggle to={grid ? path : `${path}?view=grid`} replace aria-label={grid ? '포토부스 보기' : '격자 보기'}
+        <ViewToggle to={grid ? path : `${path}?view=grid`} state={state} replace aria-label={grid ? '포토부스 보기' : '격자 보기'}
           data-grid={grid ? '' : undefined}>
           {!grid && <img src={wishlistAsset('grid-icon.svg')} alt="" />}
         </ViewToggle>
@@ -210,13 +213,13 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
         <Grid>
           {collection.map((gift) => (
             <li key={gift.id}>
-              <Link to={detailLink(gift)}><GiftPhoto gift={gift} /><p>{gift.name}</p><small>{priceText(gift.price)}</small></Link>
+              <Link to={detailLink(gift)} state={state}><GiftPhoto gift={gift} /><p>{gift.name}</p><small>{priceText(gift.price)}</small></Link>
             </li>
           ))}
         </Grid>
       ) : (
         <PhotoPrinter key={recipient.id} animate photos={[...collection].reverse().map((gift) => (
-          <Link key={gift.id} to={detailLink(gift)} aria-label={gift.name}><GiftPhoto gift={gift} /></Link>
+          <Link key={gift.id} to={detailLink(gift)} state={state} aria-label={gift.name}><GiftPhoto gift={gift} /></Link>
         ))} />
       )}
       {collection.length === 0 && <Empty>등록한 선물 후보가 없어요.<br /><Link to="/">선물 후보 등록하러 가기</Link></Empty>}
@@ -226,17 +229,18 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
 
 export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; onDelete: (id: string) => void }) {
   const { giftId } = useParams();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const notify = useToast();
   const gift = gifts.find(({ id }) => id === giftId);
   if (!gift) return <Navigate to="/wishlist" replace />;
   const back = wishlistPath(gift.friendId) + search;
+  const backState = state?.fromHome === true ? { fromHome: true } : undefined;
 
   return (
     <MobileLayout background={Pink}>
-      <PageHeader title="상세 정보" onBack={() => navigate(back)} />
+      <PageHeader title="상세 정보" onBack={() => navigate(back, { state: backState })} />
       <PhotoPrinter photos={[<GiftPhoto key={gift.id} gift={gift} />]} />
       <Info>
         <strong data-empty={gift.brand ? undefined : ''}>{gift.brand || '-'}</strong>
@@ -257,7 +261,7 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
           setConfirming(false);
           startTransition(() => {
             onDelete(gift.id);
-            navigate(back, { replace: true });
+            navigate(back, { replace: true, state: backState });
           });
           notify('선물 후보를 삭제했어요.');
         }} />}

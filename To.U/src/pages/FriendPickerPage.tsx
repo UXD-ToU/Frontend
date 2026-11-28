@@ -62,7 +62,7 @@ export function FriendPickerPage({ friendId, onSelect, returnTo = '/gifts/new', 
   const friends = useFriends().filter(({ removed }) => !removed);
   const candidates = includeSelf ? [{ id: 'tou', name: 'To.U', photo: asset('profile.png') }, ...friends] : friends;
   const [selected, setSelected] = useState(
-    candidates.find(({ id }) => id === friendId)?.id ?? candidates.find(({ id }) => id === 'yujin')?.id ?? '',
+    candidates.find(({ id }) => id === friendId)?.id ?? '',
   );
   const [query, setQuery] = useState('');
   const results = candidates.filter(({ name }) => name.includes(query.trim()));

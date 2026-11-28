@@ -106,6 +106,7 @@ const Toolbar = styled.div`
   border-bottom: 1px solid var(--line);
 
   button { display: flex; align-items: center; gap: 5px; min-height: 21px; color: #888; font-size: 14px; }
+  button[aria-pressed=false] img { filter: grayscale(1) brightness(.65); }
   button[aria-pressed=true] { color: #b13259; font-weight: 600; }
 `;
 

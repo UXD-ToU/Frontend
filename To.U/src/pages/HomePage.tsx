@@ -7,6 +7,7 @@ import { TournamentGrid } from '../components/TournamentGrid';
 import { analyzeGift, type GiftDraft } from '../mock';
 import { asset } from '../styles';
 import { useFriends } from './friends/friendData';
+import { wishlistPath } from './wishlist/data';
 import { readPhotos } from '../photos';
 
 const HomeHeader = styled.header`
@@ -120,6 +121,7 @@ const Birthdays = styled.ul`
   gap: 6px;
   margin-top: 16px;
 
+  a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
   img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
   b { display: block; font-weight: 600; }
@@ -130,7 +132,7 @@ const Recent = styled.section`
   margin-top: 34px;
 
   h2 { font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
-  a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+  > a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 `;
 
 export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft) => void; profilePhoto: string }) {
@@ -181,19 +183,23 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
           <Calendar><span>생일</span><time dateTime={nextBirthday.birthday}>{nextBirthday.birthday.slice(5).replace('-', '/')}</time></Calendar>
           <div>
             <h2>{nextBirthday.name} 님의 생일이<br /><strong>{nextBirthday.days}</strong>일 남았어요!</h2>
-            <Link to="/wishlist/yujin">선물 후보 보러가기 →</Link>
+            <Link to={wishlistPath(nextBirthday.id)} state={{ fromHome: true }}>선물 후보 보러가기 →</Link>
           </div>
         </BirthdaySummary>}
         <h3>다가오는 생일</h3>
         <Birthdays>
           {birthdays.map(({ id, name, days, photo }) => (
-            <li key={id}><img src={photo || asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span></li>
+            <li key={id}>
+              <Link to={`/friends/${id}`} state={{ fromHome: true }}>
+                <img src={photo || asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span>
+              </Link>
+            </li>
           ))}
         </Birthdays>
       </Birthday>
       <Recent>
         <Link to="/tournaments"><h2>최근 토너먼트</h2><img alt="" src={asset('next.svg')} /></Link>
-        <TournamentGrid limit={2} />
+        <TournamentGrid limit={2} fromHome />
       </Recent>
     </MobileLayout>
   );
