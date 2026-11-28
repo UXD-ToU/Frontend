@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import { useToast } from './components/Feedback';
+import { MobileLayout } from './components/MobileLayout';
+import { PageHeader } from './components/PageHeader';
+import { TournamentGrid } from './components/TournamentGrid';
+import { emptyDraft, friends, type Friend, type GiftDraft } from './mock';
+import { FriendsContext } from './pages/friends/friendData';
+import { FriendDetailPage, FriendEditorPage, FriendsPage } from './pages/friends/FriendsPages';
+import { Community } from './pages/community/Community';
+import { initialPosts } from './pages/community/data';
+import { FriendPickerPage } from './pages/FriendPickerPage';
+import { GiftPage } from './pages/GiftPage';
+import { HomePage } from './pages/HomePage';
+import { LinkPage } from './pages/LinkPage';
+import { ProfilePage, type Profile } from './pages/ProfilePage';
+import { ProfileEditPage } from './pages/ProfileEditPage';
+import { TournamentMatchPage } from './pages/TournamentMatchPage';
+import { giftPath, initialWishlistGifts, type WishlistGift } from './pages/wishlist/data';
+import { WishlistEditFlow } from './pages/wishlist/WishlistEditFlow';
+import { RecipientWishlistPage, WishlistGiftPage, WishlistPage } from './pages/wishlist/WishlistPages';
+
+const Section = styled.section`
+  margin-top: 38px;
+
+  > p { margin-bottom: 16px; }
+  a { color: #a63054; }
+`;
+
+function TournamentPage() {
+  const navigate = useNavigate();
+  return (
+    <MobileLayout showNav>
+      <PageHeader title="최근 토너먼트" onBack={() => navigate('/')} />
+      <Section><TournamentGrid /></Section>
+    </MobileLayout>
+  );
+}
+
+export function App() {
+  const { pathname, search } = useLocation();
+  const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
+  const [posts, setPosts] = useState(initialPosts);
+  const [friendList, setFriendList] = useState(friends);
+  const [gifts, setGifts] = useState<WishlistGift[]>(initialWishlistGifts);
+  const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
+  const [notifications, setNotifications] = useState(true);
+  const notify = useToast();
+
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname, search]);
+
+  function updateDraft(patch: Partial<GiftDraft>) {
+    setDraft((current) => ({ ...current, ...patch }));
+  }
+
+  function saveGift() {
+    const gift = { ...draft, name: draft.name.trim(), id: crypto.randomUUID() };
+    setGifts((current) => [gift, ...current]);
+    setDraft(emptyDraft);
+    notify('선물 후보를 등록했어요.');
+    return giftPath(gift.id);
+  }
+
+  function saveFriend(updated: Friend) {
+    setFriendList((current) => current.some(({ id }) => id === updated.id)
+      ? current.map((friend) => friend.id === updated.id ? updated : friend)
+      : [...current, updated]);
+  }
+
+  return (
+    <FriendsContext.Provider value={friendList}>
+      <Routes>
+        <Route index element={<HomePage onStart={setDraft} profilePhoto={profile.photo} />} />
+        <Route path="gifts/link" element={<LinkPage initialUrl={draft.sourceUrl} onStart={setDraft} />} />
+        <Route path="gifts/new" element={<GiftPage draft={draft} onChange={updateDraft} onSave={saveGift} />} />
+        <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
+          onSelect={(friendId) => updateDraft({ friendId })} />} />
+        <Route path="tournaments" element={<TournamentPage />} />
+        <Route path="tournaments/pink" element={<TournamentMatchPage />} />
+        <Route path="wishlist" element={<WishlistPage gifts={gifts} />} />
+        <Route path="wishlist/:friendId" element={<RecipientWishlistPage gifts={gifts} />} />
+        <Route path="wishlist/gifts/:giftId" element={<WishlistGiftPage gifts={gifts}
+          onDelete={(id) => setGifts((current) => current.filter((gift) => gift.id !== id))} />} />
+        <Route path="wishlist/gifts/:giftId/edit/*" element={<WishlistEditFlow gifts={gifts}
+          onUpdate={(updated) => setGifts((current) => current.map((gift) => gift.id === updated.id ? updated : gift))} />} />
+        <Route path="friends" element={<FriendsPage />} />
+        <Route path="friends/new" element={<FriendEditorPage onSave={saveFriend} />} />
+        <Route path="friends/:friendId" element={<FriendDetailPage
+          onRemove={(id) => setFriendList((current) => current.map((friend) =>
+            friend.id === id ? { ...friend, removed: true } : friend))} />} />
+        <Route path="friends/:friendId/edit" element={<FriendEditorPage onSave={saveFriend} />} />
+        <Route path="community/*" element={<Community posts={posts} setPosts={setPosts} nickname={profile.nickname} photo={profile.photo} />} />
+        <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
+          onToggleNotifications={() => setNotifications((enabled) => !enabled)} />} />
+        <Route path="profile/edit" element={<ProfileEditPage profile={profile} onSave={setProfile} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </FriendsContext.Provider>
+  );
+}

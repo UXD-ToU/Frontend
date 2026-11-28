@@ -1,10 +1,23 @@
 
 
 /* =========================
+<<<<<<< HEAD
    PRETENDARD WEB FONT
 ========================= */
 
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css");
+=======
+   BUNDLED PRETENDARD FONT
+========================= */
+
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("../assets/fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 
 /* =========================
    GLOBAL FONT
@@ -65,6 +78,177 @@ input,
 textarea,
 select {
   font: inherit;
+<<<<<<< HEAD
+}
+
+button {
+  cursor: pointer;
+}
+
+button,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+
+/* =========================
+   APP LAYOUT
+========================= */
+
+.app-container {
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
+#app-content {
+  width: 100%;
+  min-height: 100dvh;
+
+  padding-bottom: calc(
+    96px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+
+/* =========================
+   4 COLUMN GRID
+   Margin: 32px
+   Gutter: 16px
+========================= */
+
+.page-container {
+  width: 100%;
+  padding-inline: var(--spacing-32);
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--spacing-16);
+}
+
+
+/* =========================
+   TYPOGRAPHY
+========================= */
+
+.text-title {
+  font-size: var(--font-title);
+}
+
+.text-heading-1 {
+  font-size: var(--font-heading-1);
+}
+
+.text-heading-2 {
+  font-size: var(--font-heading-2);
+}
+
+.text-heading-3 {
+  font-size: var(--font-heading-3);
+}
+
+.text-body-1 {
+  font-size: var(--font-body-1);
+}
+
+.text-body-2 {
+  font-size: var(--font-body-2);
+}
+
+.text-caption {
+  font-size: var(--font-caption);
+}
+
+
+/* =========================
+   ACCESSIBILITY
+========================= */
+
+:focus-visible {
+  outline: 2px solid var(--color-black-900);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 600px) {
+  .app-container {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  #app-bottom-nav {
+    width: calc(100% - 64px);
+    max-width: 366px;
+  }
+}
+
+
+/* =========================
+   APP SAFE AREAS
+========================= */
+
+:root {
+  --safe-top: 62px;
+  --safe-bottom: 34px;
+}
+
+/* 상단 62px 공백 */
+.top-safe-area {
+  height: var(--safe-top);
+  flex-shrink: 0;
+}
+
+/* 하단 34px 공백 */
+.bottom-safe-area {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--safe-bottom);
+  background: #FFFFFF;
+  z-index: 90;
+  pointer-events: none;
+}
+
+/* 앱 전체 */
+.app-container {
+  min-height: 100dvh;
+  background: #FFFFFF;
+}
+
+/* 콘텐츠 영역 */
+#app-content {
+  padding-bottom: 120px;
+=======
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 }
 
 button {
@@ -234,3 +418,6 @@ p {
 #app-content {
   padding-bottom: 120px;
 }
+
+/* 개인정보처리방침 */
+.privacy-policy{max-width:760px;margin:0 auto;padding:24px;color:#27232a;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}.privacy-policy h1{font-size:28px;line-height:1.4}.privacy-policy h2{font-size:20px;margin-top:32px}.privacy-policy p,.privacy-policy ul{margin:16px 0}.privacy-policy ul{padding-left:24px}.privacy-policy a{color:#8b246b;text-decoration:underline}.privacy-policy .effective-date{color:#645b63}.privacy-back{display:inline-block;margin:16px 24px;color:#8b246b}

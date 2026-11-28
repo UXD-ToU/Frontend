@@ -1,0 +1,272 @@
+import { startTransition, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import styled from 'styled-components';
+import { ConfirmDialog, useToast } from '../../components/Feedback';
+import { MobileLayout } from '../../components/MobileLayout';
+import { PageHeader } from '../../components/PageHeader';
+import { asset } from '../../styles';
+import { friendAvatar, useFriends } from '../friends/friendData';
+import {
+  displayedRecipients, giftPath, selfRecipient, wishlistAsset, wishlistPath, type WishlistGift,
+} from './data';
+import { PhotoPrinter } from './PhotoPrinter';
+
+const Pink = 'linear-gradient(180deg, #ffe0e7 0%, #fff6f8 46%, #fff 88%)';
+
+const CollectionTitle = styled.h1`
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -.03em;
+`;
+
+const Collections = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 24px;
+`;
+
+const Collection = styled(Link)`
+  display: grid;
+  gap: 12px;
+  padding: 13px;
+  background: white;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 16%);
+
+  img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+  div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 18px;
+    line-height: 23px;
+    font-weight: 600;
+  }
+  small { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  &[data-self] div, &[data-self] small { color: #ff9db6; }
+`;
+
+const PersonHeading = styled.span`
+  font-size: clamp(17px, 6.11vw, 24px);
+  white-space: nowrap;
+  strong { color: var(--accent); }
+`;
+
+const ViewToggle = styled(Link)`
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center end;
+
+  &[data-grid]::after {
+    content: '';
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    background: var(--ink);
+  }
+`;
+
+const Grid = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 12px;
+  margin-top: 25px;
+
+  li, a { min-width: 0; display: block; }
+  img, .photo-placeholder { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--gray); }
+  p { margin: 8px 4px 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { display: block; color: var(--muted); font-size: 14px; }
+`;
+
+const Empty = styled.div`
+  margin-top: 32px;
+  text-align: center;
+  color: #666;
+
+  a { display: inline-block; margin-top: 12px; text-decoration: underline; }
+`;
+
+const Info = styled.section`
+  margin-top: 30px;
+  letter-spacing: -.02em;
+
+  h2 { font-size: 20px; font-weight: 500; margin: 4px 0 12px; }
+  strong { display: block; font-weight: 700; }
+  strong[data-empty] { color: var(--muted); }
+`;
+
+const Memo = styled.p`
+  min-height: 117px;
+  padding: 12px;
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: white;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  &[data-empty] { color: var(--muted); }
+`;
+
+const Actions = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+
+  > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 58px;
+    border-radius: var(--radius);
+    background: var(--gray);
+    font-weight: 600;
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+`;
+
+const ShopLink = styled.a`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  margin: 31px auto 32px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+`;
+
+function priceText(price: string) {
+  return `${Number(price).toLocaleString('ko-KR')}원`;
+}
+
+function GiftPhoto({ gift }: { gift: WishlistGift }) {
+  const [failedSource, setFailedSource] = useState<string>();
+  const source = gift.images[0];
+  return source && source !== failedSource
+    ? <img src={source} alt="" onError={() => setFailedSource(source)} />
+    : <span className="photo-placeholder" aria-label="사진 없음" role="img" />;
+}
+
+export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
+  const visible = [selfRecipient, ...useFriends()].filter(({ id, removed }) =>
+    !removed || gifts.some((gift) => gift.friendId === id),
+  );
+
+  return (
+    <MobileLayout showNav background={Pink}>
+      <CollectionTitle>위시리스트</CollectionTitle>
+      <Collections>
+        {visible.map(({ id, name, photo }) => {
+          const count = gifts.filter((gift) => gift.friendId === id).length;
+          return (
+            <li key={id}>
+              <Collection to={wishlistPath(id)} aria-label={`${name} ${count}개`} data-self={id === 'tou' ? '' : undefined}>
+                <img src={photo || (displayedRecipients.includes(id) ? wishlistAsset(`${id}.png`) : friendAvatar({ id, photo }))} alt="" />
+                <div>{name}<small>{count}개</small></div>
+              </Collection>
+            </li>
+          );
+        })}
+      </Collections>
+    </MobileLayout>
+  );
+}
+
+export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
+  const navigate = useNavigate();
+  const { friendId } = useParams();
+  const { search, state } = useLocation();
+  const recipient = [selfRecipient, ...useFriends()].find(({ id }) => id === friendId);
+  if (!recipient) return <Navigate to="/wishlist" replace />;
+
+  const fromHome = state?.fromHome === true;
+  const grid = new URLSearchParams(search).get('view') === 'grid';
+  const collection = gifts.filter((gift) => gift.friendId === recipient.id);
+  const path = wishlistPath(recipient.id);
+  const detailLink = (gift: WishlistGift) => giftPath(gift.id) + (grid ? '?view=grid' : '');
+
+  return (
+    <MobileLayout showNav background={grid ? '#f7f7f7' : Pink}>
+      <PageHeader onBack={() => navigate(fromHome ? '/' : '/wishlist')} title={
+        <PersonHeading><strong>{recipient.id === 'tou' ? '나' : recipient.name}</strong>{recipient.id === 'tou' ? '를' : '을'} 위한 위시리스트</PersonHeading>
+      } action={
+        <ViewToggle to={grid ? path : `${path}?view=grid`} state={state} replace aria-label={grid ? '포토부스 보기' : '격자 보기'}
+          data-grid={grid ? '' : undefined}>
+          {!grid && <img src={wishlistAsset('grid-icon.svg')} alt="" />}
+        </ViewToggle>
+      } />
+      {grid ? (
+        <Grid>
+          {collection.map((gift) => (
+            <li key={gift.id}>
+              <Link to={detailLink(gift)} state={state}><GiftPhoto gift={gift} /><p>{gift.name}</p><small>{priceText(gift.price)}</small></Link>
+            </li>
+          ))}
+        </Grid>
+      ) : (
+        <PhotoPrinter key={recipient.id} animate photos={[...collection].reverse().map((gift) => (
+          <Link key={gift.id} to={detailLink(gift)} state={state} aria-label={gift.name}><GiftPhoto gift={gift} /></Link>
+        ))} />
+      )}
+      {collection.length === 0 && <Empty>등록한 선물 후보가 없어요.<br /><Link to="/">선물 후보 등록하러 가기</Link></Empty>}
+    </MobileLayout>
+  );
+}
+
+export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; onDelete: (id: string) => void }) {
+  const { giftId } = useParams();
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const notify = useToast();
+  const gift = gifts.find(({ id }) => id === giftId);
+  if (!gift) return <Navigate to="/wishlist" replace />;
+  const back = wishlistPath(gift.friendId) + search;
+  const backState = state?.fromHome === true ? { fromHome: true } : undefined;
+
+  return (
+    <MobileLayout background={Pink}>
+      <PageHeader title="상세 정보" onBack={() => navigate(back, { state: backState })} />
+      <PhotoPrinter photos={[<GiftPhoto key={gift.id} gift={gift} />]} />
+      <Info>
+        <strong data-empty={gift.brand ? undefined : ''}>{gift.brand || '-'}</strong>
+        <h2>{gift.name}</h2>
+        <p>{priceText(gift.price)}</p>
+        <Memo data-empty={gift.memo.trim() ? undefined : ''}>{gift.memo.trim() || '메모가 없습니다'}</Memo>
+      </Info>
+      <Actions>
+        <Link to={`${giftPath(gift.id)}/edit${search}`}>
+          <span><img src={asset('profile-pencil.svg')} alt="" /></span>수정하기
+        </Link>
+        <button type="button" onClick={() => setConfirming(true)}>
+          <img src={wishlistAsset('delete-icon.svg')} alt="" />삭제하기
+        </button>
+      </Actions>
+      {confirming && <ConfirmDialog title="이 선물 후보를 삭제할까요?" confirmLabel="삭제하기"
+        onCancel={() => setConfirming(false)} onConfirm={() => {
+          setConfirming(false);
+          startTransition(() => {
+            onDelete(gift.id);
+            navigate(back, { replace: true, state: backState });
+          });
+          notify('선물 후보를 삭제했어요.');
+        }} />}
+      <ShopLink href={`https://www.coupang.com/np/search?q=${encodeURIComponent(gift.name)}`}
+        target="_blank" rel="noopener noreferrer">쿠팡 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
+    </MobileLayout>
+  );
+}

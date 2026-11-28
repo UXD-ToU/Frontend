@@ -1,5 +1,9 @@
 
 import { navigate } from "./router.js";
+<<<<<<< HEAD
+=======
+import "./events.js";
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 
 // HTML 컴포넌트 로드
 async function loadComponent(selector, path) {

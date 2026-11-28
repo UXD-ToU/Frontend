@@ -1,0 +1,139 @@
+import { useToast } from '../components/Feedback';
+import { useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import { BirthdayField } from '../components/BirthdayField';
+import { FormFooter } from '../components/FormFooter';
+import { MobileLayout } from '../components/MobileLayout';
+import { PageHeader } from '../components/PageHeader';
+import { ProfilePhotoCrop } from '../components/ProfilePhotoCrop';
+import { readPhotos } from '../photos';
+import { asset, FieldLine, PrimaryButton } from '../styles';
+import type { Profile } from './ProfilePage';
+
+const Form = styled.form`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+`;
+
+const Avatar = styled.div`
+  position: relative;
+  margin: 49px auto 36px;
+
+  > img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  > button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--pink);
+  }
+`;
+
+const Fields = styled.div`
+  display: grid;
+  gap: 32px;
+`;
+
+const Field = styled.div`
+  label {
+    display: block;
+    font-size: 18px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: -.03em;
+  }
+
+  label span { color: var(--accent); }
+`;
+
+export function ProfileEditPage({ profile, onSave }: {
+  profile: Profile;
+  onSave: (profile: Profile) => void;
+}) {
+  const navigate = useNavigate();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(profile);
+  const notify = useToast();
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [photoToCrop, setPhotoToCrop] = useState('');
+  const close = () => navigate('/profile', { replace: true });
+
+  async function selectPhoto(files: FileList | null) {
+    if (!files?.length) return;
+    setLoadingPhoto(true);
+    try {
+      const [photo] = await readPhotos(files, 1);
+      setPhotoToCrop(photo);
+    } catch {
+      notify('프로필 사진을 불러오지 못했어요. 이미지 파일을 다시 선택해 주세요.', 'alert');
+    } finally {
+      setLoadingPhoto(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = draft.name.trim();
+    const nickname = draft.nickname.trim();
+    if (!name || !nickname) {
+      notify('이름과 커뮤니티 닉네임을 입력해 주세요.', 'alert');
+      return;
+    }
+    onSave({ ...draft, name, nickname });
+    close();
+  }
+
+  return (
+    <MobileLayout>
+      <PageHeader title="마이 프로필 수정" onBack={close} />
+      <Form onSubmit={save}>
+        <Avatar>
+          <img alt="프로필 사진" src={draft.photo || asset('profile-placeholder.png')} />
+          <button type="button" disabled={loadingPhoto} aria-label="프로필 사진 변경"
+            onClick={() => fileInput.current?.click()}>
+            <img alt="" src={asset('profile-pencil.svg')} />
+          </button>
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(event) => {
+            void selectPhoto(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }} />
+        </Avatar>
+        <Fields>
+          <Field>
+            <label htmlFor="profile-name">이름 <span aria-hidden="true">*</span></label>
+            <FieldLine id="profile-name" required autoComplete="name" placeholder="이름을 입력해 주세요"
+              value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+          </Field>
+          <Field>
+            <label htmlFor="profile-nickname">커뮤니티 닉네임 <span aria-hidden="true">*</span></label>
+            <FieldLine id="profile-nickname" required autoComplete="nickname" placeholder="닉네임을 입력해 주세요"
+              value={draft.nickname} onChange={(event) => setDraft({ ...draft, nickname: event.target.value })} />
+          </Field>
+          <Field>
+            <label htmlFor="profile-birthday">생일 <span aria-hidden="true">*</span></label>
+            <BirthdayField id="profile-birthday" autoComplete="bday" value={draft.birthday} placeholder="생일을 입력해 주세요"
+              onChange={(birthday) => setDraft({ ...draft, birthday })} />
+          </Field>
+        </Fields>
+        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
+      </Form>
+      {photoToCrop && <ProfilePhotoCrop source={photoToCrop} onCancel={() => setPhotoToCrop('')}
+        onApply={(photo) => {
+          setDraft((current) => ({ ...current, photo }));
+          setPhotoToCrop('');
+        }} />}
+    </MobileLayout>
+  );
+}

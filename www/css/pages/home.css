@@ -1,4 +1,10 @@
+<<<<<<< HEAD
 /* css/pages/home.css */
+=======
+/* =========================
+   HOME PAGE
+========================= */
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 
 .home-page {
   width: 100%;
@@ -16,7 +22,10 @@
   margin-top: var(--spacing-8);
 }
 
+<<<<<<< HEAD
 /* 달력 카드 */
+=======
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 .birthday-calendar {
   position: relative;
   flex-shrink: 0;
@@ -68,7 +77,10 @@
   letter-spacing: -0.5px;
 }
 
+<<<<<<< HEAD
 /* 문구 + 버튼 */
+=======
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 .birthday-info {
   flex: 1;
   min-width: 0;
@@ -98,12 +110,26 @@
 
   font-size: var(--font-caption);
   font-weight: 500;
+<<<<<<< HEAD
 }
 
 /* =========================
    SECTION TITLE
 ========================= */
 
+=======
+  white-space: nowrap;
+}
+
+/* =========================
+   SECTION
+========================= */
+
+.home-section {
+  margin-top: var(--spacing-36);
+}
+
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 .home-section-title {
   color: var(--color-black-900);
   font-size: var(--font-heading-3);
@@ -111,10 +137,13 @@
   letter-spacing: -0.5px;
 }
 
+<<<<<<< HEAD
 .home-section {
   margin-top: var(--spacing-36);
 }
 
+=======
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 /* =========================
    REGISTER CARDS
 ========================= */
@@ -144,7 +173,10 @@
   color: var(--color-black-900);
 }
 
+<<<<<<< HEAD
 /* 점선 스티치 */
+=======
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 .register-card::before {
   content: "";
   position: absolute;
@@ -204,15 +236,24 @@
 }
 
 .upcoming-button {
+<<<<<<< HEAD
+=======
+  position: relative;
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
   width: 58px;
   height: 58px;
   border-radius: 50%;
   display: grid;
   place-items: center;
+<<<<<<< HEAD
   position: relative;
 }
 
 /* 단추 안쪽 링 */
+=======
+}
+
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 .upcoming-button::before {
   content: "";
   position: absolute;
@@ -222,6 +263,10 @@
 }
 
 .upcoming-button .button-holes {
+<<<<<<< HEAD
+=======
+  display: grid;
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
   grid-template-columns: repeat(2, 5px);
   gap: 5px;
 }
@@ -229,6 +274,7 @@
 .upcoming-button .button-holes i {
   width: 5px;
   height: 5px;
+<<<<<<< HEAD
 }
 
 /* 1. 검정 + 핑크 링 */
@@ -274,6 +320,30 @@
 .upcoming-button--4 .button-holes i {
   background: var(--color-black-900);
 }
+=======
+  border-radius: 50%;
+}
+
+/* 1. 검정 + 핑크 링 */
+.upcoming-button--1 { background: var(--color-black-900); }
+.upcoming-button--1::before { border-color: var(--color-pink-100); }
+.upcoming-button--1 .button-holes i { background: var(--color-pink-100); }
+
+/* 2. 검정 + 회색 링 */
+.upcoming-button--2 { background: var(--color-black-900); }
+.upcoming-button--2::before { border-color: var(--color-black-600); }
+.upcoming-button--2 .button-holes i { background: var(--color-black-600); }
+
+/* 3. 핑크 + 검정 링 */
+.upcoming-button--3 { background: var(--color-pink-100); }
+.upcoming-button--3::before { border-color: var(--color-black-900); }
+.upcoming-button--3 .button-holes i { background: var(--color-black-900); }
+
+/* 4. 진회색 + 검정 링 */
+.upcoming-button--4 { background: var(--color-black-600); }
+.upcoming-button--4::before { border-color: var(--color-black-900); }
+.upcoming-button--4 .button-holes i { background: var(--color-black-900); }
+>>>>>>> fd4cbaf75bd830647472f84bc1b7825a827710e4
 
 .upcoming-name {
   margin-top: var(--spacing-8);
