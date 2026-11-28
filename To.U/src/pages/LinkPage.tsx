@@ -1,0 +1,74 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import { MobileLayout } from '../components/MobileLayout';
+import { analyzeGift, type GiftDraft } from '../mock';
+import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(270px, calc(100dvh - 419px), 433px);
+
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
+  button { margin-top: auto; }
+`;
+
+const UrlField = styled.div`
+  position: relative;
+  margin-top: 27px;
+  margin-bottom: 16px;
+
+  img { position: absolute; left: 0; top: 15px; pointer-events: none; }
+  input { padding-left: 24px; }
+`;
+
+export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart: (draft: GiftDraft) => void }) {
+  const navigate = useNavigate();
+  const [link, setLink] = useState(initialUrl);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = link.trim();
+    let url: URL;
+    try {
+      if (!value) throw new Error();
+      url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`);
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) throw new Error();
+    } catch {
+      setError('올바른 상품 링크를 입력해 주세요.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      onStart(await analyzeGift({ url: url.href }));
+      navigate('/gifts/new');
+    } catch {
+      setError('상품 정보를 불러오지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <MobileLayout>
+      <Form onSubmit={submit}>
+        <h1>상품 링크를 입력해주세요</h1>
+        <UrlField>
+          <img alt="" src={asset('link.svg')} />
+          <FieldLine type="text" inputMode="url" autoCapitalize="none" autoComplete="url"
+            aria-label="상품 링크" placeholder="naver.com" value={link}
+            aria-invalid={Boolean(error)}
+            onChange={(event) => { setLink(event.target.value); setError(''); }} />
+          {error && <ErrorText role="alert">{error}</ErrorText>}
+        </UrlField>
+        <PrimaryButton disabled={busy} type="submit">
+          <img alt="" src={asset('ai.svg')} />{busy ? '상품 정보 불러오는 중' : 'AI로 상품 정보 불러오기'}
+        </PrimaryButton>
+      </Form>
+    </MobileLayout>
+  );
+}

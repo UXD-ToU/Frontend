@@ -1,18 +1,21 @@
-# To.U 웹 프론트 (React + styled-components)
+# ToU 프론트엔드
 
-```bash
-npm install
-npm run dev     # 개발 서버
-npm run build   # 타입 검사 + 빌드
+React, TypeScript, styled-components, Vite 기반 모바일 웹입니다.
+
+```sh
+npm ci
+npm run dev
+npm run build
 ```
 
-## Vercel
-Project Settings → Root Directory 를 `To.U` 로 지정합니다. (`vercel.json` 에 SPA rewrite 포함)
+Vercel 프로젝트의 Root Directory는 `To.U`로 설정합니다. `vercel.json`의 SPA 리라이트로 화면 주소에 직접 접속할 수 있습니다.
 
-## 구조
-- `src/pages` 화면 / `src/components` 공용 컴포넌트
-- `src/api` 목 API — 백엔드 연동 시 `index.ts` 내부만 교체
-- `src/styles/theme.ts` 디자인 토큰
-- `public/figma` 피그마 에셋
+| 화면 | 경로 |
+| --- | --- |
+| 메인 | `/` |
+| 링크 입력 | `/gifts/link` |
+| 상품 등록 | `/gifts/new` |
+| 친구 선택 | `/gifts/new/friends` |
+| 최근 토너먼트 | `/tournaments` |
 
-`html/`, `css/`, `js/`, `components/`, `assets/` 는 기존 바닐라 버전이며 React 앱에서 사용하지 않습니다.
+사진이나 상품 URL을 입력하면 `src/mock.ts`의 목 분석으로 상품 폼을 채웁니다. 친구를 선택하고 등록한 선물은 위시리스트에서 확인할 수 있습니다. 데이터는 현재 페이지 세션의 메모리에 저장되며 새로고침하면 초기화됩니다.

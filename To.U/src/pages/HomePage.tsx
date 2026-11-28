@@ -1,333 +1,199 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { getHome } from '../api';
-import { useQuery } from '../api/useQuery';
-import { figma } from '../assets/figma';
-import Asset from '../components/Asset';
-import Toast from '../components/Toast';
-import TournamentCard, { TournamentGrid } from '../components/TournamentCard';
-import { MAX_PHOTOS } from '../constants';
-import type { GiftDraftState } from '../types';
+import { MobileLayout } from '../components/MobileLayout';
+import { TournamentGrid } from '../components/TournamentGrid';
+import { analyzeGift, friends, type GiftDraft } from '../mock';
+import { asset, ErrorText } from '../styles';
+import { readPhotos } from '../photos';
 
-const Page = styled.main`
-  padding: 74px ${({ theme }) => theme.layout.gutter} 120px;
-`;
-
-const Header = styled.header`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  height: 68px;
-`;
-
-/* 로고: 마스크 이미지에 글자색을 입힘 */
-const Logo = styled.h1`
-  width: 49px;
-  height: 35px;
-  margin-top: 5px;
-  background: ${({ theme }) => theme.color.brown900};
-  -webkit-mask: url(${figma.logoMask}) 0 0 / 49px 35px no-repeat;
-  mask: url(${figma.logoMask}) 0 0 / 49px 35px no-repeat;
-`;
-
-const Profile = styled(Link)`
-  display: flex;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border: 0.5px solid ${({ theme }) => theme.color.gray300};
-  border-radius: ${({ theme }) => theme.radius.pill};
-`;
-
-const RegisterTitle = styled.h2`
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 24px;
-`;
-
-const RegisterDesc = styled.p`
-  margin: 4px 0 0 1px;
-  color: ${({ theme }) => theme.color.gray400};
-  font-size: 14px;
-  line-height: 1.4;
-`;
-
-const RegisterButtons = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 17px;
-`;
-
-const RegisterButton = styled.button`
+const HomeHeader = styled.header`
+  height: 52px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 58px;
-  padding: 0 6px;
-  justify-content: center;
-  border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ theme }) => theme.color.gray200};
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
+  justify-content: space-between;
+
+  h1 img { width: 49px; height: 35px; }
+  a img { width: 40px; height: 40px; border-radius: 50%; }
 `;
 
-const LinkRegisterButton = styled(RegisterButton)`
-  padding: 0 6px;
+const Register = styled.section`
+  margin-top: 22px;
+
+  h2 { font-size: 20px; letter-spacing: -.03em; line-height: 24px; }
+  > p:first-of-type { color: var(--muted); font-size: 14px; margin-top: 5px; letter-spacing: -.03em; }
 `;
 
-const IconStack = styled.span`
-  position: relative;
-  display: flex;
+const Actions = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 4vw, 16px);
+  margin-top: 20px;
 
-  & > :last-child {
-    position: absolute;
-    top: 3px;
-    left: 3px;
+  > * {
+    min-width: 0;
+    min-height: 58px;
+    background: var(--gray);
+    border-radius: var(--radius);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(5px, 2.8vw, 12px);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+    @media (max-width: 340px) { font-size: 14px; }
+  }
+
+  span {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #d4d4d4;
+    display: grid;
+    place-items: center;
   }
 `;
 
-const BirthdayCard = styled.section`
-  height: 322px;
+const Birthday = styled.section`
   margin-top: 34px;
-  padding: 23px 25px 0 24px;
-  border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ theme }) => theme.color.pinkBg};
+  border-radius: var(--radius);
+  padding: 31px clamp(14px, 6.1vw, 24px) 27px;
+  background: #fff2fa;
+
+  h3 { margin-top: 23px; font-size: 16px; font-weight: 600; letter-spacing: -.03em; }
 `;
 
-const Next = styled.div`
-  display: flex;
-  gap: clamp(12px, 8vw, 34px);
-  height: 114px;
+const BirthdaySummary = styled.div`
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(10px, 8.65vw, 34px);
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--pink);
+
+  h2 {
+    font-size: clamp(18px, 6.11vw, 24px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+  }
+
+  strong { color: var(--accent); font-weight: inherit; }
+  a { display: inline-block; margin-top: 9px; font-size: 14px; color: var(--muted); }
 `;
 
 const Calendar = styled.div`
   position: relative;
-  flex-shrink: 0;
   width: 80px;
   height: 80px;
-  margin-top: 8px;
-  border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ theme }) => theme.color.pink500};
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  background: #ffb1c6;
+  border-radius: var(--radius);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 16px;
+    width: 8px;
+    height: 18px;
+    border-radius: 999px;
+    background: #aaa;
+    box-shadow: 20px 0 #aaa, 40px 0 #aaa;
+  }
+
+  span { border-radius: 999px; background: white; padding: 1px 10px; font-size: 12px; }
+  time { font-size: 22px; font-weight: 600; }
 `;
 
-const Ring = styled.span`
-  position: absolute;
-  top: -8px;
-  width: 8px;
-  height: 18px;
-  border-radius: ${({ theme }) => theme.radius.pill};
-  background: ${({ theme }) => theme.color.gray400};
-`;
-
-const CalendarLabel = styled.span`
-  position: absolute;
-  top: 17px;
-  left: 19px;
-  padding: 0 10px;
-  border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ theme }) => theme.color.white};
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  white-space: nowrap;
-`;
-
-const CalendarDate = styled.strong`
-  position: absolute;
-  top: 41px;
-  left: 13px;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 26px;
-`;
-
-const NextCopy = styled.div`
-  padding-top: 8px;
-  white-space: nowrap;
-
-  h2 {
-    font-size: clamp(18px, 6vw, 24px);
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  em {
-    color: ${({ theme }) => theme.color.pink700};
-    font-style: normal;
-  }
-
-  a {
-    display: inline-block;
-    margin-top: 9px;
-    color: ${({ theme }) => theme.color.gray400};
-    font-size: 14px;
-    opacity: 0.8;
-  }
-`;
-
-const Upcoming = styled.div`
-  padding-top: 23px;
-  border-top: 1px solid ${({ theme }) => theme.color.pink100};
-
-  h3 {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 19px;
-  }
-
-  ul {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 16px;
-  }
-
-  li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 58px;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-
-  strong {
-    margin-top: 8px;
-    font-weight: 600;
-  }
-
-  small {
-    color: ${({ theme }) => theme.color.gray400};
-    font-size: 12px;
-  }
-`;
-
-const SectionHeader = styled.div`
-  display: flex;
-  align-items: center;
+const Birthdays = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 58px));
   justify-content: space-between;
-  height: 28px;
-  margin: 34px 0 25px;
+  gap: 6px;
+  margin-top: 16px;
 
-  h2 {
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1.4;
-  }
-
-  a {
-    display: flex;
-  }
+  li { text-align: center; font-size: 12px; line-height: 1.4; }
+  img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
+  b { display: block; font-weight: 600; }
+  span { color: var(--muted); }
 `;
 
-export default function HomePage() {
-  const home = useQuery(getHome);
+const Recent = styled.section`
+  margin-top: 34px;
+
+  h2 { font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
+  a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+`;
+
+const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => a.days - b.days);
+
+export function HomePage({ onStart }: { onStart: (draft: GiftDraft) => void }) {
   const navigate = useNavigate();
-  const photoInput = useRef<HTMLInputElement>(null);
-  const location = useLocation();
-  const [toast, setToast] = useState<string | undefined>(location.state?.toast);
+  const picker = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(undefined), 2000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  const handlePhotos = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).slice(0, MAX_PHOTOS);
-    if (files.length === 0) return;
-    const state: GiftDraftState = {
-      images: files.map((file) => URL.createObjectURL(file)),
-      photo: files[0],
-    };
-    navigate('/gifts/new', { state });
-  };
+  async function registerPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      const photos = await readPhotos(files, 5);
+      onStart(await analyzeGift({ photos }));
+      navigate('/gifts/new');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <>
-      <Page>
-        <Header>
-          <Logo aria-label="To.U" />
-          <Profile to="/my" aria-label="마이페이지">
-            <Asset src={figma.profile} width="100%" height="100%" fill />
-          </Profile>
-        </Header>
-
-        <section>
-          <RegisterTitle>선물 후보 등록하기</RegisterTitle>
-          <RegisterDesc>사진이나 링크를 추가하면 AI가 상품 정보를 불러와요</RegisterDesc>
-          <RegisterButtons>
-            <RegisterButton type="button" onClick={() => photoInput.current?.click()}>
-              <IconStack>
-                <Asset src={figma.iconPhotoBg} width={30} height={30} />
-                <Asset src={figma.iconPhoto} width={24} height={24} />
-              </IconStack>
-              사진으로 등록
-            </RegisterButton>
-            <LinkRegisterButton type="button" onClick={() => navigate('/gifts/link')}>
-              <IconStack>
-                <Asset src={figma.iconLinkBg} width={30} height={30} />
-                <Asset src={figma.iconLink} width={24} height={24} />
-              </IconStack>
-              링크로 등록
-            </LinkRegisterButton>
-          </RegisterButtons>
-          <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={handlePhotos} />
-        </section>
-
-        {home && (
-          <>
-            <BirthdayCard>
-              <Next>
-                <Calendar>
-                  {[16, 36, 56].map((left) => (
-                    <Ring key={left} style={{ left }} />
-                  ))}
-                  <CalendarLabel>생일</CalendarLabel>
-                  <CalendarDate>{home.nextBirthday.date}</CalendarDate>
-                </Calendar>
-                <NextCopy>
-                  <h2>
-                    {home.nextBirthday.friend.name} 님의 생일이
-                    <br />
-                    <em>{home.nextBirthday.dDay}</em>일 남았어요!
-                  </h2>
-                  <Link to="/wishlist">선물 후보 보러가기 →</Link>
-                </NextCopy>
-              </Next>
-              <Upcoming>
-                <h3>다가오는 생일</h3>
-                <ul>
-                  {home.upcomingBirthdays.map(({ friend, dDay }) => (
-                    <li key={friend.id}>
-                      <Asset src={friend.avatar} width={58} height={58} fill />
-                      <strong>{friend.name}</strong>
-                      <small>D-{dDay}</small>
-                    </li>
-                  ))}
-                </ul>
-              </Upcoming>
-            </BirthdayCard>
-
-            <section>
-              <SectionHeader>
-                <h2>최근 토너먼트</h2>
-                <Link to="/tournaments" aria-label="최근 토너먼트 전체 보기">
-                  <Asset src={figma.chevronRight} width={10} height={17} />
-                </Link>
-              </SectionHeader>
-              <TournamentGrid>
-                {home.recentTournaments.map((tournament) => (
-                  <TournamentCard key={tournament.id} tournament={tournament} />
-                ))}
-              </TournamentGrid>
-            </section>
-          </>
-        )}
-      </Page>
-      <Toast message={toast} />
-    </>
+    <MobileLayout showNav>
+      <HomeHeader>
+        <h1><img src={asset("logo.png")} alt="ToU" /></h1>
+        <Link to="/profile" aria-label="마이페이지"><img src={asset('profile.png')} alt="" /></Link>
+      </HomeHeader>
+      <Register>
+        <h2>선물 후보 등록하기</h2>
+        <p>사진이나 링크를 추가하면 AI가 상품 정보를 불러와요</p>
+        <input ref={picker} type="file" hidden multiple accept="image/*" onChange={(event) => {
+          void registerPhotos(event.currentTarget.files);
+          event.currentTarget.value = '';
+        }} />
+        <Actions>
+          <button type="button" disabled={busy} onClick={() => picker.current?.click()}>
+            <span><img alt="" src={asset('camera.svg')} /></span>{busy ? '불러오는 중' : '사진으로 등록'}
+          </button>
+          <Link to="/gifts/link"><span><img alt="" src={asset('chain.svg')} /></span>링크로 등록</Link>
+        </Actions>
+        {error && <ErrorText role="alert">{error}</ErrorText>}
+      </Register>
+      <Birthday>
+        <BirthdaySummary>
+          <Calendar><span>생일</span><time dateTime="11-24">11/24</time></Calendar>
+          <div>
+            <h2>유진 님의 생일이<br /><strong>3</strong>일 남았어요!</h2>
+            <Link to="/wishlist">선물 후보 보러가기 →</Link>
+          </div>
+        </BirthdaySummary>
+        <h3>다가오는 생일</h3>
+        <Birthdays>
+          {birthdays.map(({ id, name, days }) => (
+            <li key={id}><img src={asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span></li>
+          ))}
+        </Birthdays>
+      </Birthday>
+      <Recent>
+        <Link to="/tournaments"><h2>최근 토너먼트</h2><img alt="" src={asset('next.svg')} /></Link>
+        <TournamentGrid limit={2} />
+      </Recent>
+    </MobileLayout>
   );
 }
