@@ -7,6 +7,8 @@ import { TournamentGrid } from './components/TournamentGrid';
 import { emptyDraft, friends, type Friend, type GiftDraft } from './mock';
 import { FriendsContext } from './pages/friends/friendData';
 import { FriendDetailPage, FriendEditorPage, FriendsPage } from './pages/friends/FriendsPages';
+import { Community } from './pages/community/Community';
+import { initialPosts } from './pages/community/data';
 import { FriendPickerPage } from './pages/FriendPickerPage';
 import { GiftPage } from './pages/GiftPage';
 import { HomePage } from './pages/HomePage';
@@ -47,19 +49,10 @@ function TournamentPage() {
   );
 }
 
-function TabPage({ title, children }: { title: string; children: React.ReactNode }) {
-  const navigate = useNavigate();
-  return (
-    <MobileLayout showNav>
-      <PageHeader title={title} onBack={() => navigate('/')} />
-      <Section>{children}</Section>
-    </MobileLayout>
-  );
-}
-
 export function App() {
   const { pathname, search } = useLocation();
   const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
+  const [posts, setPosts] = useState(initialPosts);
   const [friendList, setFriendList] = useState(friends);
   const [gifts, setGifts] = useState<WishlistGift[]>(initialWishlistGifts);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
@@ -112,7 +105,7 @@ export function App() {
           onRemove={(id) => setFriendList((current) => current.map((friend) =>
             friend.id === id ? { ...friend, removed: true } : friend))} />} />
         <Route path="friends/:friendId/edit" element={<FriendEditorPage onSave={saveFriend} />} />
-        <Route path="community" element={<TabPage title="커뮤니티"><p>커뮤니티 화면은 준비 중이에요.</p></TabPage>} />
+        <Route path="community/*" element={<Community posts={posts} setPosts={setPosts} nickname={profile.nickname} photo={profile.photo} />} />
         <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
           onToggleNotifications={() => setNotifications((enabled) => !enabled)} />} />
         <Route path="profile/edit" element={<ProfileEditPage profile={profile} onSave={setProfile} />} />

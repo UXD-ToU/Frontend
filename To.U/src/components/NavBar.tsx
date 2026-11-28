@@ -68,7 +68,8 @@ const activeIcons: Record<string, string> = {
 export function NavBar() {
   const { pathname } = useLocation();
   const selected = ['/tournaments', '/profile'].includes(pathname) ? '/'
-    : pathname.startsWith('/wishlist/') ? '/wishlist' : pathname;
+    : pathname.startsWith('/wishlist/') ? '/wishlist'
+    : pathname.startsWith('/community/') ? '/community' : pathname;
 
   return (
     <Bottom>

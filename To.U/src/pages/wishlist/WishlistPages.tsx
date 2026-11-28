@@ -198,7 +198,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   return (
     <MobileLayout showNav background={grid ? '#f7f7f7' : Pink}>
       <PageHeader onBack={() => navigate('/wishlist')} title={
-        <PersonHeading><strong>{recipient.name}</strong>{recipient.id === 'tou' ? '의' : '을 위한'} 위시리스트</PersonHeading>
+        <PersonHeading><strong>{recipient.id === 'tou' ? '나' : recipient.name}</strong>{recipient.id === 'tou' ? '를' : '을'} 위한 위시리스트</PersonHeading>
       } action={
         <ViewToggle to={grid ? path : `${path}?view=grid`} replace aria-label={grid ? '포토부스 보기' : '격자 보기'}
           data-grid={grid ? '' : undefined}>
