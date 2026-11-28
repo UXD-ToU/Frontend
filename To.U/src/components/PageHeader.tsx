@@ -28,15 +28,16 @@ const End = styled.div`
   font-weight: 500;
 `;
 
-export function PageHeader({ title, onBack, close, action }: {
+export function PageHeader({ title, onBack, close, action, backLabel }: {
   title?: ReactNode;
   onBack: () => void;
   close?: boolean;
   action?: ReactNode;
+  backLabel?: string;
 }) {
   return (
     <Header>
-      <Control type="button" aria-label={close ? '닫기' : '뒤로 가기'} onClick={onBack}>
+      <Control type="button" aria-label={backLabel ?? (close ? '닫기' : '뒤로 가기')} onClick={onBack}>
         <img src={asset(close ? 'close.svg' : 'back.svg')} alt="" />
       </Control>
       {title && <h1>{title}</h1>}

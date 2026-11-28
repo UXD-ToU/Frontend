@@ -4,7 +4,9 @@ import styled from 'styled-components';
 import { MobileLayout } from './components/MobileLayout';
 import { PageHeader } from './components/PageHeader';
 import { TournamentGrid } from './components/TournamentGrid';
-import { emptyDraft, type GiftDraft } from './mock';
+import { emptyDraft, friends, type Friend, type GiftDraft } from './mock';
+import { FriendsContext } from './pages/friends/friendData';
+import { FriendDetailPage, FriendEditorPage, FriendsPage } from './pages/friends/FriendsPages';
 import { FriendPickerPage } from './pages/FriendPickerPage';
 import { GiftPage } from './pages/GiftPage';
 import { HomePage } from './pages/HomePage';
@@ -58,6 +60,7 @@ function TabPage({ title, children }: { title: string; children: React.ReactNode
 export function App() {
   const { pathname, search } = useLocation();
   const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
+  const [friendList, setFriendList] = useState(friends);
   const [gifts, setGifts] = useState<WishlistGift[]>(initialWishlistGifts);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
@@ -82,8 +85,14 @@ export function App() {
     setNotice(true);
   }
 
+  function saveFriend(updated: Friend) {
+    setFriendList((current) => current.some(({ id }) => id === updated.id)
+      ? current.map((friend) => friend.id === updated.id ? updated : friend)
+      : [...current, updated]);
+  }
+
   return (
-    <>
+    <FriendsContext.Provider value={friendList}>
       <Routes>
         <Route index element={<HomePage onStart={setDraft} profilePhoto={profile.photo} />} />
         <Route path="gifts/link" element={<LinkPage initialUrl={draft.sourceUrl} onStart={setDraft} />} />
@@ -97,7 +106,12 @@ export function App() {
           onDelete={(id) => setGifts((current) => current.filter((gift) => gift.id !== id))} />} />
         <Route path="wishlist/gifts/:giftId/edit/*" element={<WishlistEditFlow gifts={gifts}
           onUpdate={(updated) => setGifts((current) => current.map((gift) => gift.id === updated.id ? updated : gift))} />} />
-        <Route path="friends" element={<TabPage title="친구"><p>친구 화면은 준비 중이에요.</p></TabPage>} />
+        <Route path="friends" element={<FriendsPage />} />
+        <Route path="friends/new" element={<FriendEditorPage onSave={saveFriend} />} />
+        <Route path="friends/:friendId" element={<FriendDetailPage
+          onRemove={(id) => setFriendList((current) => current.map((friend) =>
+            friend.id === id ? { ...friend, removed: true } : friend))} />} />
+        <Route path="friends/:friendId/edit" element={<FriendEditorPage onSave={saveFriend} />} />
         <Route path="community" element={<TabPage title="커뮤니티"><p>커뮤니티 화면은 준비 중이에요.</p></TabPage>} />
         <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
           onToggleNotifications={() => setNotifications((enabled) => !enabled)} />} />
@@ -105,6 +119,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {notice && <Notification role="status">선물 후보를 등록했어요.</Notification>}
-    </>
+    </FriendsContext.Provider>
   );
 }

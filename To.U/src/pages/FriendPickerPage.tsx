@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
-import { friends } from '../mock';
+import { friendAvatar, useFriends } from './friends/friendData';
 import { asset } from '../styles';
 
 const Search = styled.label`
@@ -59,15 +59,18 @@ export function FriendPickerPage({ friendId, onSelect, returnTo = '/gifts/new', 
   includeSelf?: boolean;
 }) {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState(friendId || 'yujin');
+  const friends = useFriends().filter(({ removed }) => !removed);
+  const candidates = includeSelf ? [{ id: 'tou', name: 'To.U', photo: asset('profile.png') }, ...friends] : friends;
+  const [selected, setSelected] = useState(
+    candidates.find(({ id }) => id === friendId)?.id ?? candidates.find(({ id }) => id === 'yujin')?.id ?? '',
+  );
   const [query, setQuery] = useState('');
-  const candidates = includeSelf ? [{ id: 'tou', name: 'To.U' }, ...friends] : friends;
   const results = candidates.filter(({ name }) => name.includes(query.trim()));
   const close = () => navigate(returnTo, { replace: true });
 
   return (
     <MobileLayout>
-      <PageHeader close onBack={close} action={<button type="button" onClick={() => {
+      <PageHeader close onBack={close} action={<button type="button" disabled={!selected} onClick={() => {
         onSelect(selected);
         close();
       }}>확인</button>} />
@@ -77,9 +80,9 @@ export function FriendPickerPage({ friendId, onSelect, returnTo = '/gifts/new', 
           value={query} onChange={(event) => setQuery(event.target.value)} />
       </Search>
       <FriendList aria-label="선물할 친구">
-        {results.map(({ id, name }) => (
+        {results.map(({ id, name, photo }) => (
           <label key={id}>
-            <img alt="" src={asset(`${id === 'tou' ? 'profile' : id === 'yujin' || id === 'eunsu' ? id : `friend-${id}`}.png`)} />
+            <img alt="" src={friendAvatar({ id, photo })} />
             <span>{name}</span>
             <input type="radio" name="recipient" value={id} checked={selected === id}
               onChange={() => setSelected(id)} />

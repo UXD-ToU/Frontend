@@ -60,6 +60,11 @@ const tabs = [
   { to: '/community', icon: 'community', label: '커뮤니티' },
 ];
 
+const activeIcons: Record<string, string> = {
+  wishlist: 'wishlist/nav-wishlist-active.svg',
+  friends: 'nav-friends-active.svg',
+};
+
 export function NavBar() {
   const { pathname } = useLocation();
   const selected = ['/tournaments', '/profile'].includes(pathname) ? '/'
@@ -70,7 +75,7 @@ export function NavBar() {
       <Nav aria-label="하단 내비게이션">
         {tabs.map(({ to, icon, label }) => (
           <Tab key={to} to={to} $selected={selected === to} aria-current={selected === to ? 'page' : undefined}>
-            <span><img src={asset(icon === 'wishlist' && selected === to ? 'wishlist/nav-wishlist-active.svg' : `nav-${icon}.svg`)} alt="" data-solid={icon === 'home' || icon === 'community' ? true : undefined} /></span>
+            <span><img src={asset(selected === to && activeIcons[icon] ? activeIcons[icon] : `nav-${icon}.svg`)} alt="" data-solid={icon === 'home' || icon === 'community' ? true : undefined} /></span>
             {label}
           </Tab>
         ))}

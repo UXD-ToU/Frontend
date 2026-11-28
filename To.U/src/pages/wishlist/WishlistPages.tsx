@@ -4,8 +4,9 @@ import styled from 'styled-components';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { asset } from '../../styles';
+import { friendAvatar, useFriends } from '../friends/friendData';
 import {
-  giftPath, newWishlistRecipients, wishlistAsset, wishlistPath, wishlistRecipients, type WishlistGift,
+  displayedRecipients, giftPath, selfRecipient, wishlistAsset, wishlistPath, type WishlistGift,
 } from './data';
 import { PhotoPrinter } from './PhotoPrinter';
 
@@ -158,20 +159,20 @@ function GiftPhoto({ gift }: { gift: WishlistGift }) {
 }
 
 export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
-  const visible = wishlistRecipients.filter(({ id }) =>
-    newWishlistRecipients.some((recipient) => recipient.id === id) || gifts.some((gift) => gift.friendId === id),
+  const visible = [selfRecipient, ...useFriends()].filter(({ id, removed }) =>
+    (!removed && displayedRecipients.includes(id)) || gifts.some((gift) => gift.friendId === id),
   );
 
   return (
     <MobileLayout showNav background={Pink}>
       <CollectionTitle>위시리스트</CollectionTitle>
       <Collections>
-        {visible.map(({ id, name }) => {
+        {visible.map(({ id, name, photo }) => {
           const count = gifts.filter((gift) => gift.friendId === id).length;
           return (
             <li key={id}>
               <Collection to={wishlistPath(id)} aria-label={`${name} ${count}개`} data-self={id === 'tou' ? '' : undefined}>
-                <img src={id === 'jiho' ? asset('jiho.png') : wishlistAsset(`${id}.png`)} alt="" />
+                <img src={photo || (displayedRecipients.includes(id) ? wishlistAsset(`${id}.png`) : friendAvatar({ id, photo }))} alt="" />
                 <div>{name}<small>{count}개</small></div>
               </Collection>
             </li>
@@ -186,7 +187,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const navigate = useNavigate();
   const { friendId } = useParams();
   const { search } = useLocation();
-  const recipient = wishlistRecipients.find(({ id }) => id === friendId);
+  const recipient = [selfRecipient, ...useFriends()].find(({ id }) => id === friendId);
   if (!recipient) return <Navigate to="/wishlist" replace />;
 
   const grid = new URLSearchParams(search).get('view') === 'grid';

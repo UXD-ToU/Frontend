@@ -4,7 +4,8 @@ import styled from 'styled-components';
 import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
-import { friends, type GiftDraft } from '../mock';
+import type { GiftDraft } from '../mock';
+import { useFriends } from './friends/friendData';
 import { readPhotos } from '../photos';
 import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
 
@@ -114,8 +115,9 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);
+  const friends = useFriends();
   const friendName = editing && draft.friendId === 'tou' ? 'To.U'
-    : friends.find(({ id }) => id === draft.friendId)?.name;
+    : friends.find(({ id, removed }) => id === draft.friendId && (editing || !removed))?.name;
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;

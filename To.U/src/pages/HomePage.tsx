@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
 import { TournamentGrid } from '../components/TournamentGrid';
-import { analyzeGift, friends, type GiftDraft } from '../mock';
+import { analyzeGift, type GiftDraft } from '../mock';
 import { asset, ErrorText } from '../styles';
+import { useFriends } from './friends/friendData';
 import { readPhotos } from '../photos';
 
 const HomeHeader = styled.header`
@@ -131,10 +132,11 @@ const Recent = styled.section`
   a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 `;
 
-const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => a.days - b.days);
-
 export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft) => void; profilePhoto: string }) {
   const navigate = useNavigate();
+  const friends = useFriends().filter(({ removed }) => !removed);
+  const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => (a.days ?? 0) - (b.days ?? 0));
+  const nextBirthday = friends.find(({ id }) => id === 'yujin');
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -176,17 +178,17 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
         {error && <ErrorText role="alert">{error}</ErrorText>}
       </Register>
       <Birthday>
-        <BirthdaySummary>
-          <Calendar><span>생일</span><time dateTime="11-24">11/24</time></Calendar>
+        {nextBirthday && <BirthdaySummary>
+          <Calendar><span>생일</span><time dateTime={nextBirthday.birthday}>{nextBirthday.birthday.slice(5).replace('-', '/')}</time></Calendar>
           <div>
-            <h2>유진 님의 생일이<br /><strong>3</strong>일 남았어요!</h2>
+            <h2>{nextBirthday.name} 님의 생일이<br /><strong>{nextBirthday.days}</strong>일 남았어요!</h2>
             <Link to="/wishlist/yujin">선물 후보 보러가기 →</Link>
           </div>
-        </BirthdaySummary>
+        </BirthdaySummary>}
         <h3>다가오는 생일</h3>
         <Birthdays>
-          {birthdays.map(({ id, name, days }) => (
-            <li key={id}><img src={asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span></li>
+          {birthdays.map(({ id, name, days, photo }) => (
+            <li key={id}><img src={photo || asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span></li>
           ))}
         </Birthdays>
       </Birthday>

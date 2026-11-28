@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { BirthdayField } from '../components/BirthdayField';
 import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
@@ -53,31 +54,6 @@ const Field = styled.div`
   }
 
   label span { color: var(--accent); }
-`;
-
-const DateField = styled.div`
-  position: relative;
-
-  > span, > img { position: absolute; pointer-events: none; }
-  > span { left: 0; bottom: 6px; color: var(--muted); }
-  > img { right: 1px; bottom: 7px; }
-  &:focus-within > span { display: none; }
-`;
-
-const DateInput = styled(FieldLine)<{ $empty: boolean }>`
-  color: ${({ $empty }) => $empty ? 'transparent' : 'inherit'};
-  padding-right: 26px;
-  &:focus { color: inherit; }
-  &::-webkit-calendar-picker-indicator {
-    position: absolute;
-    right: 0;
-    bottom: 4px;
-    width: 22px;
-    height: 26px;
-    padding: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
 `;
 
 export function ProfileEditPage({ profile, onSave }: {
@@ -145,12 +121,8 @@ export function ProfileEditPage({ profile, onSave }: {
           </Field>
           <Field>
             <label htmlFor="profile-birthday">생일 <span aria-hidden="true">*</span></label>
-            <DateField>
-              <DateInput id="profile-birthday" type="date" autoComplete="bday" required $empty={!draft.birthday}
-                value={draft.birthday} onChange={(event) => setDraft({ ...draft, birthday: event.target.value })} />
-              {!draft.birthday && <span aria-hidden="true">생일을 입력해 주세요</span>}
-              <img src={asset('profile-calendar.svg')} alt="" />
-            </DateField>
+            <BirthdayField id="profile-birthday" autoComplete="bday" value={draft.birthday} placeholder="생일을 입력해 주세요"
+              onChange={(birthday) => setDraft({ ...draft, birthday })} />
           </Field>
         </Fields>
         {error && <ErrorText role="alert">{error}</ErrorText>}

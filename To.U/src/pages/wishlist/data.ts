@@ -1,16 +1,10 @@
-import { emptyDraft, friends, type GiftDraft } from '../../mock';
+import { emptyDraft, type GiftDraft } from '../../mock';
 import { asset } from '../../styles';
 
 export type WishlistGift = GiftDraft & { id: string };
 
-export const wishlistRecipients = [
-  { id: 'tou', name: 'To.U' },
-  ...friends,
-];
-
-const displayedRecipients = ['tou', 'sohee', 'jeongin', 'yujin', 'eunsu', 'jimin'];
-
-export const newWishlistRecipients = wishlistRecipients.filter(({ id }) => displayedRecipients.includes(id));
+export const selfRecipient = { id: 'tou', name: 'To.U', photo: '', removed: false };
+export const displayedRecipients = ['tou', 'sohee', 'jeongin', 'yujin', 'eunsu', 'jimin'];
 
 export const wishlistAsset = (name: string) => asset(`wishlist/${name}`);
 export const wishlistPath = (friendId: string) => `/wishlist/${friendId}`;

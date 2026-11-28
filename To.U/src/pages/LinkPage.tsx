@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { FormFooter } from '../components/FormFooter';
+import { PageHeader } from '../components/PageHeader';
 import { MobileLayout } from '../components/MobileLayout';
 import { analyzeGift, type GiftDraft } from '../mock';
 import { asset, ErrorText, FieldLine, PrimaryButton } from '../styles';
@@ -10,6 +11,7 @@ const Form = styled.form`
   display: flex;
   flex-direction: column;
   flex: 1;
+  margin-top: 15px;
 
   h1 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
 `;
@@ -54,6 +56,7 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
 
   return (
     <MobileLayout>
+      <PageHeader backLabel="홈으로 가기" onBack={() => navigate('/', { replace: true })} />
       <Form onSubmit={submit}>
         <h1>상품 링크를 입력해주세요</h1>
         <UrlField>
