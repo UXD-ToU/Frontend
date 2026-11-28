@@ -17,7 +17,11 @@ const Card = styled.li<{ $ongoing: boolean }>`
 `;
 
 const Thumbnail = styled.div`
+  position: relative;
+  width: 100%;
   aspect-ratio: 1;
+  overflow: hidden;
+  > span { position: absolute; inset: 0; }
 `;
 
 const Badge = styled.span<{ $ongoing: boolean }>`
@@ -37,7 +41,9 @@ const Title = styled.p`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 87px;
+  min-height: 87px;
+  padding: 12px 4px;
+  text-align: center;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.2;
@@ -50,7 +56,7 @@ export default function TournamentCard({ tournament }: { tournament: Tournament 
   return (
     <Card $ongoing={ongoing}>
       <Thumbnail>
-        <Asset src={thumbnail} width="100%" height="100%" fill />
+        <Asset src={thumbnail} alt={`${friendName} 토너먼트 상품`} width="100%" height="100%" fill />
       </Thumbnail>
       <Badge $ongoing={ongoing}>{ongoing ? '진행 중' : '진행 완료'}</Badge>
       <Title>

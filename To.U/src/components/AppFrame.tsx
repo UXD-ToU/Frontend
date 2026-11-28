@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import BottomNav from './BottomNav';
@@ -27,6 +27,8 @@ const Scroll = styled.div`
 `;
 export default function AppFrame({children}: {children: ReactNode}) {
   const {pathname} = useLocation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [pathname]);
   const tabs = ['/', '/tournaments', '/wishlist', '/friends', '/community'];
-  return <Frame><Scroll key={pathname}>{children}</Scroll>{tabs.includes(pathname) && <BottomNav/>}</Frame>;
+  return <Frame><Scroll ref={scrollRef}>{children}</Scroll>{tabs.includes(pathname) && <BottomNav/>}</Frame>;
 }
