@@ -108,8 +108,35 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
       event.preventDefault();
       movePaper(event.deltaY * unit);
     }
-    node.addEventListener('wheel', wheel, { passive: false });
-    return () => node.removeEventListener('wheel', wheel);
+    let backgroundTouch: { id: number; x: number; y: number; scrolling: boolean } | null = null;
+
+    function startTouch(event: TouchEvent) {
+      backgroundTouch = null;
+      if (event.touches.length !== 1 || (event.target instanceof Node && node?.contains(event.target))) return;
+      const touch = event.touches[0];
+      backgroundTouch = { id: touch.identifier, x: touch.clientX, y: touch.clientY, scrolling: false };
+    }
+
+    function scrollTouch(event: TouchEvent) {
+      if (!backgroundTouch || event.touches.length !== 1 || !event.cancelable) return;
+      const touch = event.touches[0];
+      if (touch.identifier !== backgroundTouch.id) return;
+      const delta = backgroundTouch.y - touch.clientY;
+      if (!backgroundTouch.scrolling && (Math.abs(delta) < 6 || Math.abs(delta) < Math.abs(touch.clientX - backgroundTouch.x))) return;
+      event.preventDefault();
+      movePaper(delta);
+      backgroundTouch.y = touch.clientY;
+      backgroundTouch.scrolling = true;
+    }
+
+    window.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('touchstart', startTouch, { passive: true });
+    window.addEventListener('touchmove', scrollTouch, { passive: false });
+    return () => {
+      window.removeEventListener('wheel', wheel);
+      window.removeEventListener('touchstart', startTouch);
+      window.removeEventListener('touchmove', scrollTouch);
+    };
   }, [scrollable]);
 
   function begin(event: PointerEvent<HTMLElement>) {
