@@ -29,7 +29,7 @@ const End = styled.div`
 `;
 
 export function PageHeader({ title, onBack, close, action }: {
-  title?: string;
+  title?: ReactNode;
   onBack: () => void;
   close?: boolean;
   action?: ReactNode;

@@ -101,16 +101,21 @@ function RequiredLabel({ children, htmlFor }: { children: ReactNode; htmlFor: st
   return <label htmlFor={htmlFor}>{children} <b aria-hidden="true">*</b></label>;
 }
 
-export function GiftPage({ draft, onChange, onSave }: {
+export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath = 'friends', editing = false }: {
   draft: GiftDraft;
   onChange: (patch: Partial<GiftDraft>) => void;
   onSave: () => void;
+  returnTo?: string;
+  friendPickerPath?: string;
+  editing?: boolean;
 }) {
   const navigate = useNavigate();
   const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const friend = friends.find(({ id }) => id === draft.friendId);
+  const [editingPrice, setEditingPrice] = useState(false);
+  const friendName = editing && draft.friendId === 'tou' ? 'To.U'
+    : friends.find(({ id }) => id === draft.friendId)?.name;
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -130,19 +135,19 @@ export function GiftPage({ draft, onChange, onSave }: {
     event.preventDefault();
     if (!draft.name.trim()) {
       setError('상품명을 입력해 주세요.');
-    } else if (!friend) {
+    } else if (!friendName) {
       setError('선물할 친구를 선택해 주세요.');
     } else if (!draft.price || !Number.isSafeInteger(Number(draft.price)) || Number(draft.price) < 0) {
       setError('가격을 입력해 주세요.');
     } else {
       onSave();
-      navigate('/', { replace: true });
+      navigate(returnTo ?? '/', { replace: true });
     }
   }
 
   return (
     <MobileLayout>
-      <PageHeader onBack={() => navigate(draft.sourceUrl ? '/gifts/link' : '/', { replace: true })} />
+      <PageHeader onBack={() => navigate(returnTo ?? (draft.sourceUrl ? '/gifts/link' : '/'), { replace: true })} />
       <GiftForm onSubmit={submit}>
         <Photos>
           {draft.images.map((src, index) => (
@@ -170,14 +175,15 @@ export function GiftPage({ draft, onChange, onSave }: {
           </Field>
           <Field>
             <span id="friend-label">선물할 친구 <b aria-hidden="true">*</b></span>
-            <FriendButton type="button" $selected={Boolean(friend)} aria-describedby="friend-label"
-              onClick={() => navigate('friends')}>{friend?.name ?? '친구를 선택해 주세요'}</FriendButton>
+            <FriendButton type="button" $selected={Boolean(friendName)} aria-describedby="friend-label"
+              onClick={() => navigate(friendPickerPath)}>{friendName ?? '친구를 선택해 주세요'}</FriendButton>
           </Field>
           <TwoColumns>
             <Field>
               <RequiredLabel htmlFor="gift-price">가격</RequiredLabel>
               <FieldLine id="gift-price" inputMode="numeric" required placeholder="₩ 0"
-                value={draft.price} onChange={(event) => onChange({ price: event.target.value.replace(/[^0-9]/g, '') })} />
+                onFocus={() => setEditingPrice(true)} onBlur={() => setEditingPrice(false)}
+                value={editing && !editingPrice && draft.price ? Number(draft.price).toLocaleString('ko-KR') : draft.price} onChange={(event) => onChange({ price: event.target.value.replace(/[^0-9]/g, '') })} />
             </Field>
             <Field>
               <label htmlFor="gift-brand">브랜드</label>

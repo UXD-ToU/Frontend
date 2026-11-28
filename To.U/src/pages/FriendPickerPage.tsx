@@ -52,15 +52,18 @@ const FriendList = styled.fieldset`
   input:checked { background: radial-gradient(circle, #ff8ba9 0 4.5px, transparent 5px); }
 `;
 
-export function FriendPickerPage({ friendId, onSelect }: {
+export function FriendPickerPage({ friendId, onSelect, returnTo = '/gifts/new', includeSelf = false }: {
   friendId: string;
   onSelect: (id: string) => void;
+  returnTo?: string;
+  includeSelf?: boolean;
 }) {
   const navigate = useNavigate();
   const [selected, setSelected] = useState(friendId || 'yujin');
   const [query, setQuery] = useState('');
-  const results = friends.filter(({ name }) => name.includes(query.trim()));
-  const close = () => navigate('/gifts/new', { replace: true });
+  const candidates = includeSelf ? [{ id: 'tou', name: 'To.U' }, ...friends] : friends;
+  const results = candidates.filter(({ name }) => name.includes(query.trim()));
+  const close = () => navigate(returnTo, { replace: true });
 
   return (
     <MobileLayout>
@@ -76,7 +79,7 @@ export function FriendPickerPage({ friendId, onSelect }: {
       <FriendList aria-label="선물할 친구">
         {results.map(({ id, name }) => (
           <label key={id}>
-            <img alt="" src={asset(`${id === 'yujin' || id === 'eunsu' ? id : `friend-${id}`}.png`)} />
+            <img alt="" src={asset(`${id === 'tou' ? 'profile' : id === 'yujin' || id === 'eunsu' ? id : `friend-${id}`}.png`)} />
             <span>{name}</span>
             <input type="radio" name="recipient" value={id} checked={selected === id}
               onChange={() => setSelected(id)} />

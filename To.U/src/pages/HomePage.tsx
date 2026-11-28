@@ -180,7 +180,7 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
           <Calendar><span>생일</span><time dateTime="11-24">11/24</time></Calendar>
           <div>
             <h2>유진 님의 생일이<br /><strong>3</strong>일 남았어요!</h2>
-            <Link to="/wishlist">선물 후보 보러가기 →</Link>
+            <Link to="/wishlist/yujin">선물 후보 보러가기 →</Link>
           </div>
         </BirthdaySummary>
         <h3>다가오는 생일</h3>

@@ -62,14 +62,15 @@ const tabs = [
 
 export function NavBar() {
   const { pathname } = useLocation();
-  const selected = ['/tournaments', '/profile'].includes(pathname) ? '/' : pathname;
+  const selected = ['/tournaments', '/profile'].includes(pathname) ? '/'
+    : pathname.startsWith('/wishlist/') ? '/wishlist' : pathname;
 
   return (
     <Bottom>
       <Nav aria-label="하단 내비게이션">
         {tabs.map(({ to, icon, label }) => (
           <Tab key={to} to={to} $selected={selected === to} aria-current={selected === to ? 'page' : undefined}>
-            <span><img src={asset(`nav-${icon}.svg`)} alt="" data-solid={icon === 'home' || icon === 'community' ? true : undefined} /></span>
+            <span><img src={asset(icon === 'wishlist' && selected === to ? 'wishlist/nav-wishlist-active.svg' : `nav-${icon}.svg`)} alt="" data-solid={icon === 'home' || icon === 'community' ? true : undefined} /></span>
             {label}
           </Tab>
         ))}
