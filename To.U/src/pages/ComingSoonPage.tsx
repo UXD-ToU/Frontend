@@ -1,6 +1,5 @@
 import styled from 'styled-components';
 import BackButton from '../components/BackButton';
-import BottomNav from '../components/BottomNav';
 
 const Page = styled.main`
   padding: 70px ${({ theme }) => theme.layout.gutter} 120px;
@@ -26,7 +25,6 @@ export default function ComingSoonPage({ title }: { title: string }) {
         <h1>{title}</h1>
         <p>준비 중인 화면이에요</p>
       </Page>
-      <BottomNav />
     </>
   );
 }

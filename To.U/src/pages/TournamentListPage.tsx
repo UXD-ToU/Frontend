@@ -2,7 +2,6 @@ import styled from 'styled-components';
 import { getTournaments } from '../api';
 import { useQuery } from '../api/useQuery';
 import BackButton from '../components/BackButton';
-import BottomNav from '../components/BottomNav';
 import TournamentCard, { TournamentGrid } from '../components/TournamentCard';
 
 const Page = styled.main`
@@ -31,7 +30,6 @@ export default function TournamentListPage() {
           ))}
         </TournamentGrid>
       </Page>
-      <BottomNav />
     </>
   );
 }

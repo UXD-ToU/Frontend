@@ -5,7 +5,6 @@ import { getHome } from '../api';
 import { useQuery } from '../api/useQuery';
 import { figma } from '../assets/figma';
 import Asset from '../components/Asset';
-import BottomNav from '../components/BottomNav';
 import Toast from '../components/Toast';
 import TournamentCard, { TournamentGrid } from '../components/TournamentCard';
 import { MAX_PHOTOS } from '../constants';
@@ -64,9 +63,10 @@ const RegisterButtons = styled.div`
 const RegisterButton = styled.button`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   height: 58px;
-  padding-left: 15px;
+  padding: 0 6px;
+  justify-content: center;
   border-radius: ${({ theme }) => theme.radius.md};
   background: ${({ theme }) => theme.color.gray200};
   font-size: 16px;
@@ -75,7 +75,7 @@ const RegisterButton = styled.button`
 `;
 
 const LinkRegisterButton = styled(RegisterButton)`
-  padding-left: 21px;
+  padding: 0 6px;
 `;
 
 const IconStack = styled.span`
@@ -99,7 +99,7 @@ const BirthdayCard = styled.section`
 
 const Next = styled.div`
   display: flex;
-  gap: 34px;
+  gap: clamp(12px, 8vw, 34px);
   height: 114px;
 `;
 
@@ -149,7 +149,7 @@ const NextCopy = styled.div`
   white-space: nowrap;
 
   h2 {
-    font-size: 24px;
+    font-size: clamp(18px, 6vw, 24px);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -327,7 +327,6 @@ export default function HomePage() {
           </>
         )}
       </Page>
-      <BottomNav />
       <Toast message={toast} />
     </>
   );

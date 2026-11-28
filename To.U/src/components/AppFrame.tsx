@@ -1,16 +1,32 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import styled from 'styled-components';
+import BottomNav from './BottomNav';
 
-/** 모바일 화면 폭을 고정하는 앱 컨테이너 (디자인 기준 393 x 852) */
 const Frame = styled.div`
   position: relative;
-  max-width: ${({ theme }) => theme.layout.maxWidth};
-  min-height: 100dvh;
+  width: 100%;
+  max-width: 393px;
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
-  overflow-x: hidden;
-  background: linear-gradient(180deg, #ffffff 72.5%, #fcfcfc 100%);
+  overflow: hidden;
+  background: linear-gradient(180deg,#fff 72.5%,#f8f8f8);
+  display: flex;
+  flex-direction: column;
 `;
-
-export default function AppFrame({ children }: { children: ReactNode }) {
-  return <Frame>{children}</Frame>;
+const Scroll = styled.div`
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+`;
+export default function AppFrame({children}: {children: ReactNode}) {
+  const {pathname} = useLocation();
+  const tabs = ['/', '/tournaments', '/wishlist', '/friends', '/community'];
+  return <Frame><Scroll key={pathname}>{children}</Scroll>{tabs.includes(pathname) && <BottomNav/>}</Frame>;
 }
