@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
 import { TournamentGrid } from '../components/TournamentGrid';
-import { analyzeGift, type GiftDraft } from '../mock';
+import { emptyDraft, type GiftDraft } from '../mock';
+import { analyzePhoto } from '../photoAnalysis';
 import { asset } from '../styles';
 import { useFriends } from './friends/friendData';
 import { wishlistPath } from './wishlist/data';
@@ -145,11 +146,19 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
   const notify = useToast();
 
   async function registerPhotos(files: FileList | null) {
-    if (!files?.length) return;
+    const mainPhoto = files?.[0];
+    if (!files || !mainPhoto) return;
     setBusy(true);
     try {
       const photos = await readPhotos(files, 5);
-      onStart(await analyzeGift({ photos }));
+      const draft = { ...emptyDraft, images: photos };
+      try {
+        Object.assign(draft, await analyzePhoto(mainPhoto));
+        if (!draft.name) notify('일치하는 상품을 찾지 못했어요. 상품 정보를 직접 입력해 주세요.');
+      } catch (cause) {
+        notify(cause instanceof Error ? cause.message : '사진 분석에 실패했어요.', 'alert');
+      }
+      onStart(draft);
       navigate('/gifts/new');
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.', 'alert');

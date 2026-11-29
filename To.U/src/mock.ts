@@ -39,14 +39,13 @@ export const emptyDraft: GiftDraft = {
   name: '', friendId: '', price: '', brand: '', memo: '', images: [], sourceUrl: '',
 };
 
-export async function analyzeGift(input: { url: string } | { photos: string[] }): Promise<GiftDraft> {
-  const photos = 'photos' in input ? input.photos : ['/figma/gift.png'];
+export async function analyzeGift(input: { url: string }): Promise<GiftDraft> {
   return {
     ...emptyDraft,
     name: '미스 디올 오 드 퍼퓸',
     price: '159000',
     brand: '디올',
-    images: photos,
-    sourceUrl: 'url' in input ? input.url : '',
+    images: ['/figma/gift.png'],
+    sourceUrl: input.url,
   };
 }
