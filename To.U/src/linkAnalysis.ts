@@ -1,12 +1,15 @@
 import { emptyDraft, type GiftDraft } from './mock';
 
-export async function analyzeGift({ url }: { url: string }): Promise<GiftDraft> {
+export async function analyzeGift({ url, signal }: { url: string; signal?: AbortSignal }): Promise<GiftDraft> {
   const apiBase = import.meta.env.VITE_API_BASE_URL?.trim()
     || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
   if (!apiBase) throw new Error('상품 분석 서버가 연결되지 않았어요. 직접 입력해 주세요.');
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20_000);
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
+  const timeout = window.setTimeout(abort, 75_000);
   try {
     const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1/gifts/analyze`, {
       method: 'POST',
@@ -44,5 +47,6 @@ export async function analyzeGift({ url }: { url: string }): Promise<GiftDraft> 
     throw error;
   } finally {
     window.clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
 }
