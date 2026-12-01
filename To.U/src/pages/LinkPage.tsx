@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { FormFooter } from '../components/FormFooter';
@@ -26,16 +26,43 @@ const UrlField = styled.div`
   input { padding-left: 24px; }
 `;
 
+const Progress = styled.div`
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  button { margin-top: 12px; text-decoration: underline; color: var(--ink); }
+  progress { display: block; width: 100%; margin: 12px 0; accent-color: var(--accent); }
+`;
+
 export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart: (draft: GiftDraft) => void }) {
   const navigate = useNavigate();
   const [link, setLink] = useState(initialUrl);
   const [invalid, setInvalid] = useState(false);
   const notify = useToast();
   const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const active = useRef<AbortController | null>(null);
+  const pendingUrl = useRef('');
+  useEffect(() => () => { active.current?.abort(); active.current = null; }, []);
+  useEffect(() => {
+    if (!busy) return;
+    const start = Date.now();
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [busy]);
+
+  function manualEntry() {
+    active.current?.abort();
+    active.current = null;
+    onStart({ ...emptyDraft, sourceUrl: pendingUrl.current });
+    navigate('/gifts/new');
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (active.current) return;
     const value = link.trim();
     let url: URL;
     try {
@@ -48,16 +75,27 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
       return;
     }
 
+    const request = new AbortController();
+    active.current = request;
+    pendingUrl.current = url.href;
+    setElapsed(0);
     setBusy(true);
     try {
-      onStart(await analyzeGift({ url: url.href }));
+      const result = await analyzeGift({ url: url.href, signal: request.signal });
+      if (active.current !== request) return;
+      onStart(result);
+      if (!result.name || !result.brand || !result.price || !result.images.length) notify('확인하지 못한 상품 정보는 직접 입력해 주세요.');
       navigate('/gifts/new');
     } catch (error) {
+      if (active.current !== request) return;
       notify(error instanceof Error ? error.message : '상품 정보를 불러오지 못했어요. 직접 입력해 주세요.', 'alert');
       onStart({ ...emptyDraft, sourceUrl: url.href });
       navigate('/gifts/new');
     } finally {
-      setBusy(false);
+      if (active.current === request) {
+        active.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -69,10 +107,16 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
         <UrlField>
           <img alt="" src={asset('link.svg')} />
           <FieldLine type="text" inputMode="url" autoCapitalize="none" autoComplete="url"
-            aria-label="상품 링크" placeholder="naver.com" value={link}
+            aria-label="상품 링크" placeholder="naver.com" value={link} disabled={busy}
             aria-invalid={invalid}
             onChange={(event) => { setLink(event.target.value); setInvalid(false); }} />
         </UrlField>
+        {busy && <Progress role="status">
+          <progress aria-label="상품 정보 분석 중" />
+          <p>{elapsed < 15 ? '상품 정보를 확인하고 있어요.' : '쇼핑몰 응답을 기다리고 있어요. 조금 더 걸릴 수 있어요.'}</p>
+          <p>{elapsed}초 경과</p>
+          <button type="button" onClick={manualEntry}>기다리지 않고 직접 입력하기</button>
+        </Progress>}
         <FormFooter>
           <PrimaryButton disabled={busy} type="submit">
             <img alt="" src={asset('ai.svg')} />{busy ? '상품 정보 불러오는 중' : 'AI로 상품 정보 불러오기'}
