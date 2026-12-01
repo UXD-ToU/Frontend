@@ -1,3 +1,4 @@
+import { shareLink } from '../../shareLink';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -202,14 +203,9 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
 
   async function share(copyOnly = false) {
     try {
-      if (!copyOnly && navigator.share) {
-        await navigator.share({ title: post.title, url: location.href });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(location.href);
-        notify('게시글 링크를 복사했어요.');
-      } else {
-        notify('주소창에서 게시글 링크를 복사해 주세요.');
-      }
+      const result = await shareLink(location.href, post.title, copyOnly);
+      if (result === 'copied') notify('게시글 링크를 복사했어요.');
+      if (result === 'unavailable') notify('주소창에서 게시글 링크를 복사해 주세요.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) notify('게시글 링크를 공유하지 못했어요.', 'alert');
     }

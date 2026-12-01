@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { tournaments } from '../mock';
 import { asset } from '../styles';
+import { createdPath, resultPath, type CreatedTournament } from '../pages/tournaments/api';
 
 const Grid = styled.ul`
   display: grid;
@@ -17,7 +18,8 @@ const Card = styled.li<{ $ongoing: boolean }>`
 
   a { display: block; margin: 0; }
   a:focus-visible { outline-offset: -3px; }
-  img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+  img, .placeholder { width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .placeholder { background: #ddd; }
   p {
     display: grid;
     min-height: 87px;
@@ -41,20 +43,33 @@ const Card = styled.li<{ $ongoing: boolean }>`
   }
 `;
 
-export function TournamentGrid({ limit = tournaments.length, fromHome = false }: { limit?: number; fromHome?: boolean }) {
+export function TournamentGrid({ records, limit, fromHome = false }: {
+  records: CreatedTournament[]; limit?: number; fromHome?: boolean;
+}) {
+  const cards = [
+    ...records.map(({ id, recipientName, count, completed, thumbnail }) => ({
+      id, title: recipientName === '나' ? '나를 위한' : `${recipientName}을 위한`, count, ongoing: !completed, image: thumbnail,
+      path: completed ? resultPath(id) : createdPath(id),
+    })),
+    ...tournaments.map(({ id, title, count, ongoing }) => ({
+      id, title, count, ongoing: Boolean(ongoing), image: asset(`tournament-${id}.png`),
+      path: id === 'pink' ? '/tournaments/new/yujin?sample=pink' : `/tournaments/sample/${id}`,
+    })),
+  ];
+
   return (
     <Grid>
-      {tournaments.slice(0, limit).map(({ id, title, count, ongoing }) => {
+      {cards.slice(0, limit ?? cards.length).map(({ id, title, count, ongoing, image, path }) => {
         const content = (
           <>
-            <img alt="" src={asset(`tournament-${id}.png`)} />
+            {image ? <img alt="" src={image} /> : <div className="placeholder" />}
             <span>{ongoing ? '진행 중' : '진행 완료'}</span>
             <p>{title}<br />토너먼트{count && ` (${count})`}</p>
           </>
         );
         return (
           <Card key={id} $ongoing={ongoing}>
-            {id === 'pink' ? <Link to="/tournaments/pink" state={{ fromHome }}>{content}</Link> : content}
+            <Link to={path} state={{ fromHome }}>{content}</Link>
           </Card>
         );
       })}

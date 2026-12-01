@@ -28,7 +28,7 @@ const collections: Record<string, Array<keyof typeof catalog>> = {
   tou: ['scarf', 'kitty', 'socks'],
   sohee: ['lip', 'scarf', 'kitty'],
   jeongin: ['kitty', 'lip', 'socks'],
-  yujin: ['fleece', 'mp3', 'lip'],
+  yujin: ['fleece', 'mp3', 'lip', 'scarf', 'kitty', 'socks'],
   eunsu: ['scarf', 'fleece', 'socks'],
   jimin: ['socks', 'scarf', 'kitty'],
 };

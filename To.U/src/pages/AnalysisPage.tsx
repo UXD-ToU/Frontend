@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
 import { useToast } from '../components/Feedback';
 import { MobileLayout } from '../components/MobileLayout';
-import { AnalysisGift } from '../components/AnalysisGift';
+import { asset } from '../styles';
 import { analyzeGift } from '../linkAnalysis';
 import { emptyDraft, type GiftDraft } from '../mock';
 import { analyzePhoto } from '../photoAnalysis';
@@ -21,12 +21,21 @@ const Screen = styled.div`
   text-align: center;
 `;
 
-const sweep = keyframes`
-  from { transform: translateX(-100%); }
-  to { transform: translateX(182%); }
+const Gift = styled.img`
+  width: min(calc(100% - 34px), 359px, 52dvh);
+  height: auto;
+  margin-inline: auto;
 `;
 
-const Progress = styled.div`
+const fill = keyframes`
+  0% { width: 8%; }
+  10% { width: 38%; }
+  35% { width: 70%; }
+  70% { width: 89%; }
+  100% { width: 97%; }
+`;
+
+const Progress = styled.div<{ $link: boolean }>`
   width: min(217px, 70%);
   height: 14px;
   margin: max(-38px, -9.67vw, -5.5dvh) auto 0;
@@ -41,8 +50,8 @@ const Progress = styled.div`
     height: 100%;
     border-radius: inherit;
     background: #ffb1c6;
-    width: 55%;
-    animation: ${sweep} 1.6s linear infinite;
+    width: 8%;
+    animation: ${fill} ${({ $link }) => $link ? '75s' : '45s'} ease-out forwards;
   }
 `;
 
@@ -121,8 +130,8 @@ export function AnalysisPage({ request, onComplete }: {
   return (
     <MobileLayout background={background}>
       <Screen>
-        <AnalysisGift />
-        <Progress role="progressbar" aria-label="상품 정보 분석 중" />
+        <Gift alt="" src={asset('analysis-gift.png')} width="359" height="359" />
+        <Progress $link={request.kind === 'link'} role="progressbar" aria-label="상품 정보 분석 중" />
         <Copy role="status">
           <h1>{request.kind === 'image' ? '이미지를 분석하고 있어요' : '링크를 분석하고 있어요'}</h1>
           <p>조금만 기다려주세요</p>

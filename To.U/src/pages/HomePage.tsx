@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
+import type { CreatedTournament } from './tournaments/api';
 import { TournamentGrid } from '../components/TournamentGrid';
 import { asset } from '../styles';
 import { useFriends } from './friends/friendData';
@@ -136,7 +137,7 @@ const Recent = styled.section`
 const giftAvatars = new Map(['jiho', 'jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
   .map((id) => [id, asset(`home-${id}.svg`)]));
 
-export function HomePage({ onAnalyze, profilePhoto }: { onAnalyze: (files: File[]) => void; profilePhoto: string }) {
+export function HomePage({ onAnalyze, profilePhoto, tournaments }: { onAnalyze: (files: File[]) => void; profilePhoto: string; tournaments: CreatedTournament[] }) {
   const friends = useFriends().filter(({ removed }) => !removed);
   const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => (a.days ?? 0) - (b.days ?? 0));
   const nextBirthday = friends.find(({ id }) => id === 'yujin');
@@ -184,7 +185,7 @@ export function HomePage({ onAnalyze, profilePhoto }: { onAnalyze: (files: File[
       </Birthday>
       <Recent>
         <Link to="/tournaments"><h2>최근 토너먼트</h2><img alt="" src={asset('next.svg')} /></Link>
-        <TournamentGrid limit={2} fromHome />
+        <TournamentGrid records={tournaments} limit={2} fromHome />
       </Recent>
     </MobileLayout>
   );
