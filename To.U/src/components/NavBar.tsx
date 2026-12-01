@@ -19,6 +19,8 @@ const Bottom = styled.div`
     height: 157px;
     background: linear-gradient(transparent, rgb(38 38 38 / 3%));
     backdrop-filter: blur(1px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 85%);
+    mask-image: linear-gradient(to bottom, transparent, #000 85%);
   }
 `;
 

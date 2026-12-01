@@ -8,7 +8,7 @@ import { shareLink } from '../../shareLink';
 import { PrimaryButton } from '../../styles';
 import { useFriends } from '../friends/friendData';
 import { selfRecipient, wishlistPath, type WishlistGift } from '../wishlist/data';
-import { createTournament, createdPath, getTournament, playPath, resultPath, type Candidate, type CreatedTournament, type Tournament } from './api';
+import { createTournament, createdPath, getTournament, playPath, resultPath, shareableImage, type Candidate, type CreatedTournament, type Tournament } from './api';
 
 const maximum = 16;
 const Prompt = styled.p`
@@ -127,6 +127,7 @@ export function TournamentSelectionPage({ gifts, onCreate }: {
   );
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
+  const firstClickedGift = useRef<WishlistGift>(undefined);
   if (!recipient) return <Navigate to="/wishlist" replace />;
   const recipientId = recipient.id;
   const recipientName = recipient.id === selfRecipient.id ? '나' : recipient.name;
@@ -140,10 +141,15 @@ export function TournamentSelectionPage({ gifts, onCreate }: {
     saving.current = true;
     setBusy(true);
     try {
-      const tournament = await createTournament(selectedGifts);
+      const firstGift = firstClickedGift.current ?? selectedGifts[0];
+      const stillSelected = selected.some((id) => id === firstGift.id);
+      const [tournament, firstPhoto] = await Promise.all([
+        createTournament(selectedGifts),
+        stillSelected ? '' : shareableImage(firstGift.images[0]).catch(() => ''),
+      ]);
       onCreate({
         id: tournament.id, recipientId, recipientName, count: tournament.candidates.length,
-        thumbnail: tournament.candidates[0].image,
+        thumbnail: tournament.candidates.find(({ id }) => id === firstGift.id)?.image ?? firstPhoto,
       });
       const url = new URL(playPath(tournament.id), location.origin).href;
       let showLink = false;
@@ -172,6 +178,7 @@ export function TournamentSelectionPage({ gifts, onCreate }: {
         notify(`선물은 최대 ${maximum}개까지 선택할 수 있어요.`);
         return;
       }
+      firstClickedGift.current ??= collection.find((gift) => gift.id === id);
       setSelected((current) => current.includes(id) ? current.filter((picked) => picked !== id) : [...current, id]);
     }} />
     <ShareFooter busy={busy} disabled={selectedGifts.length < 2} share={() => void share()} />
@@ -195,6 +202,7 @@ export function SharedTournamentPage({ records, gifts, onFinish }: {
     if (!record) return;
     const controller = new AbortController();
     getTournament(tournamentId, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
       setData(result);
       if (result.winnerId) onFinish(result.id);
     }).catch((cause) => {
