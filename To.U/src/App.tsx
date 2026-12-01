@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useStoredRecords } from './useStoredRecords';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useToast } from './components/Feedback';
@@ -41,9 +42,9 @@ function TournamentPage() {
 export function App() {
   const { pathname, search } = useLocation();
   const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
-  const [posts, setPosts] = useState(initialPosts);
-  const [friendList, setFriendList] = useState(friends);
-  const [gifts, setGifts] = useState<WishlistGift[]>(initialWishlistGifts);
+  const [posts, setPosts] = useStoredRecords('tou:posts:v1', initialPosts);
+  const [friendList, setFriendList] = useStoredRecords('tou:friends:v1', friends);
+  const [gifts, setGifts] = useStoredRecords<WishlistGift>('tou:gifts:v1', initialWishlistGifts);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
   const notify = useToast();
