@@ -21,7 +21,6 @@ export const friends: Friend[] = [
 export const tournaments = [
   { id: 'pink', title: '유진을 위한', count: 2, ongoing: true },
   { id: 'gray', title: '유진을 위한', ongoing: false, winner: 'Button Neck Fleece Pullover' },
-  { id: 'knit', title: '지호를 위한', ongoing: false, winner: '후드 머플러' },
   { id: 'bag', title: '정인을 위한', ongoing: false, winner: '핑크 숄더백' },
 ];
 

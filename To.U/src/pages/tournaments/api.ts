@@ -29,7 +29,7 @@ async function request<T>(path: string, body?: unknown, signal?: AbortSignal): P
   return response.json() as Promise<T>;
 }
 
-async function shareableImage(source: string) {
+export async function shareableImage(source: string) {
   if (!source) return '';
   if (!source.startsWith('data:')) return new URL(source, window.location.origin).href;
 

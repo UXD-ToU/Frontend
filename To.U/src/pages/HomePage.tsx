@@ -137,7 +137,9 @@ const Recent = styled.section`
 const giftAvatars = new Map(['jiho', 'jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
   .map((id) => [id, asset(`home-${id}.svg`)]));
 
-export function HomePage({ onAnalyze, profilePhoto, tournaments }: { onAnalyze: (files: File[]) => void; profilePhoto: string; tournaments: CreatedTournament[] }) {
+export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamentSamples }: {
+  onAnalyze: (files: File[]) => void; profilePhoto: string; tournaments: CreatedTournament[]; hiddenTournamentSamples: string[];
+}) {
   const friends = useFriends().filter(({ removed }) => !removed);
   const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => (a.days ?? 0) - (b.days ?? 0));
   const nextBirthday = friends.find(({ id }) => id === 'yujin');
@@ -185,7 +187,7 @@ export function HomePage({ onAnalyze, profilePhoto, tournaments }: { onAnalyze: 
       </Birthday>
       <Recent>
         <Link to="/tournaments"><h2>최근 토너먼트</h2><img alt="" src={asset('next.svg')} /></Link>
-        <TournamentGrid records={tournaments} limit={2} fromHome />
+        <TournamentGrid records={tournaments} hiddenSamples={hiddenTournamentSamples} limit={2} fromHome />
       </Recent>
     </MobileLayout>
   );

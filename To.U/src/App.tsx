@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStoredRecords } from './useStoredRecords';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { useToast } from './components/Feedback';
+import { ConfirmDialog, useToast } from './components/Feedback';
 import { MobileLayout } from './components/MobileLayout';
 import { PageHeader } from './components/PageHeader';
+import { asset } from './styles';
 import { TournamentGrid } from './components/TournamentGrid';
-import { emptyDraft, friends, type Friend, type GiftDraft } from './mock';
+import { emptyDraft, friends, tournaments as samples, type Friend, type GiftDraft } from './mock';
 import { FriendsContext } from './pages/friends/friendData';
 import { FriendDetailPage, FriendEditorPage, FriendsPage } from './pages/friends/FriendsPages';
 import { Community } from './pages/community/Community';
@@ -31,12 +32,46 @@ const Section = styled.section`
   > p { margin-bottom: 16px; }
 `;
 
-function TournamentPage({ records }: { records: CreatedTournament[] }) {
+const DeleteControl = styled.button`
+  display: grid;
+  min-width: 44px;
+  min-height: 34px;
+  justify-items: end;
+  align-items: center;
+  font-size: 15px;
+`;
+
+function TournamentPage({ records, hiddenSamples, onDelete }: {
+  records: CreatedTournament[];
+  hiddenSamples: string[];
+  onDelete: (id: string, sample: boolean) => void;
+}) {
   const navigate = useNavigate();
+  const notify = useToast();
+  const [deleting, setDeleting] = useState(false);
+  const [pending, setPending] = useState<{ id: string; sample: boolean }>();
+  const hasRecords = records.length > 0 || samples.some(({ id }) => !hiddenSamples.includes(id));
   return (
     <MobileLayout showNav>
-      <PageHeader title="최근 토너먼트" onBack={() => navigate('/')} />
-      <Section><TournamentGrid records={records} /></Section>
+      <PageHeader title="최근 토너먼트" onBack={() => navigate('/')} action={hasRecords && (
+        <DeleteControl type="button" aria-label={deleting ? '삭제 모드 닫기' : '최근 토너먼트 기록 삭제'}
+          aria-expanded={deleting} onClick={() => setDeleting((active) => !active)}>
+          {deleting ? '닫기' : <img src={asset('wishlist/delete-icon.svg')} alt="" />}
+        </DeleteControl>
+      )} />
+      <Section>
+        {deleting && hasRecords && <p>삭제할 토너먼트를 선택해 주세요.</p>}
+        <TournamentGrid records={records} hiddenSamples={hiddenSamples}
+          onDelete={deleting ? (id, sample) => setPending({ id, sample }) : undefined} />
+      </Section>
+      {pending && <ConfirmDialog title="이 토너먼트 기록을 삭제할까요?" confirmLabel="삭제하기"
+        onCancel={() => setPending(undefined)}
+        onConfirm={() => {
+          onDelete(pending.id, pending.sample);
+          setPending(undefined);
+          setDeleting(false);
+          notify('토너먼트 기록을 삭제했어요.');
+        }} />}
     </MobileLayout>
   );
 }
@@ -51,6 +86,7 @@ export function App() {
   const [friendList, setFriendList] = useStoredRecords('tou:friends:v1', friends);
   const [gifts, setGifts] = useStoredRecords<WishlistGift>('tou:gifts:v1', initialWishlistGifts);
   const [tournaments, setTournaments] = useStoredRecords<CreatedTournament>('tou:tournaments:v1', []);
+  const [hiddenSamples, setHiddenSamples] = useStoredRecords<string>('tou:hidden-tournament-samples:v1', []);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
   const notify = useToast();
@@ -122,14 +158,18 @@ export function App() {
   return (
     <FriendsContext.Provider value={friendList}>
       <Routes>
-        <Route index element={<HomePage onAnalyze={(files) => startAnalysis({ kind: 'image', files })} profilePhoto={profile.photo} tournaments={tournaments} />} />
+        <Route index element={<HomePage onAnalyze={(files) => startAnalysis({ kind: 'image', files })} profilePhoto={profile.photo} tournaments={tournaments} hiddenTournamentSamples={hiddenSamples} />} />
         <Route path="gifts/link" element={<LinkPage initialUrl={linkInput || draft.sourceUrl}
           onAnalyze={(url) => startAnalysis({ kind: 'link', url })} />} />
         <Route path="gifts/analyzing" element={<AnalysisPage request={analysis} onComplete={completeAnalysis} />} />
         <Route path="gifts/new" element={<GiftPage draft={draft} onChange={updateDraft} onSave={saveGift} />} />
         <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
           onSelect={(friendId) => updateDraft({ friendId })} />} />
-        <Route path="tournaments" element={<TournamentPage records={tournaments} />} />
+        <Route path="tournaments" element={<TournamentPage records={tournaments} hiddenSamples={hiddenSamples}
+          onDelete={(id, sample) => {
+            if (sample) setHiddenSamples((current) => [...current, id]);
+            else setTournaments((current) => current.filter((record) => record.id !== id));
+          }} />} />
         <Route path="tournaments/pink" element={<TournamentMatchPage onFinish={markTournamentComplete} />} />
         <Route path="tournaments/sample/:sampleId" element={<TournamentMatchPage creatorResult
           onFinish={markTournamentComplete} />} />

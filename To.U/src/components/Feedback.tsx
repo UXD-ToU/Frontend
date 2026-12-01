@@ -10,17 +10,26 @@ const darkSurface = css`
   overflow-wrap: anywhere;
 `;
 
-const Toast = styled.p`
+const Toast = styled.p<{ $error: boolean }>`
   ${darkSurface}
+  ${({ $error }) => $error && css`
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 0 5px rgb(0 0 0 / 25%);
+    min-height: 55px;
+    display: grid;
+    place-items: center;
+  `};
+
   position: fixed;
   z-index: 4;
   bottom: calc(var(--nav-offset) + 70px);
   left: 50%;
   translate: -50%;
-  width: max-content;
+  width: ${({ $error }) => $error ? 'calc(min(100%, var(--mobile-width)) - 2 * var(--page-inset))' : 'max-content'};
   max-width: calc(min(100%, var(--mobile-width)) - 32px);
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: ${({ $error }) => $error ? '200px' : '999px'};
   text-align: center;
   font-weight: 600;
   pointer-events: none;
@@ -113,7 +122,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider value={notify}>
       <div onInvalidCapture={showValidation}>{children}</div>
-      {toast && <Toast role={toast.kind}>{toast.message}</Toast>}
+      {toast && <Toast role={toast.kind} $error={toast.kind === 'alert'}>{toast.message}</Toast>}
     </FeedbackContext.Provider>
   );
 }

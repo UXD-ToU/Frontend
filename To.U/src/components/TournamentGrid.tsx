@@ -16,8 +16,8 @@ const Card = styled.li<{ $ongoing: boolean }>`
   border-radius: var(--radius);
   background: ${({ $ongoing }) => $ongoing ? 'var(--pink)' : 'var(--gray)'};
 
-  a { display: block; margin: 0; }
-  a:focus-visible { outline-offset: -3px; }
+  a, button { display: block; width: 100%; margin: 0; }
+  a:focus-visible, button:focus-visible { outline-offset: -3px; }
   img, .placeholder { width: 100%; aspect-ratio: 1; object-fit: cover; }
   .placeholder { background: #ddd; }
   p {
@@ -43,23 +43,29 @@ const Card = styled.li<{ $ongoing: boolean }>`
   }
 `;
 
-export function TournamentGrid({ records, limit, fromHome = false }: {
-  records: CreatedTournament[]; limit?: number; fromHome?: boolean;
+export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false, onDelete }: {
+  records: CreatedTournament[];
+  hiddenSamples: string[];
+  limit?: number;
+  fromHome?: boolean;
+  onDelete?: (id: string, sample: boolean) => void;
 }) {
   const cards = [
     ...records.map(({ id, recipientName, count, completed, thumbnail }) => ({
       id, title: recipientName === '나' ? '나를 위한' : `${recipientName}을 위한`, count, ongoing: !completed, image: thumbnail,
-      path: completed ? resultPath(id) : createdPath(id),
+      path: completed ? resultPath(id) : createdPath(id), sample: false,
     })),
-    ...tournaments.map(({ id, title, count, ongoing }) => ({
-      id, title, count, ongoing: Boolean(ongoing), image: asset(`tournament-${id}.png`),
+    ...tournaments.filter(({ id }) => !hiddenSamples.includes(id)).map(({ id, title, count, ongoing }) => ({
+      id, title, count, ongoing: Boolean(ongoing), image: asset(`tournament-${id}.png`), sample: true,
       path: id === 'pink' ? '/tournaments/new/yujin?sample=pink' : `/tournaments/sample/${id}`,
     })),
   ];
 
+  if (!cards.length) return <p>최근 토너먼트 기록이 없어요.</p>;
+
   return (
     <Grid>
-      {cards.slice(0, limit ?? cards.length).map(({ id, title, count, ongoing, image, path }) => {
+      {cards.slice(0, limit ?? cards.length).map(({ id, title, count, ongoing, image, path, sample }) => {
         const content = (
           <>
             {image ? <img alt="" src={image} /> : <div className="placeholder" />}
@@ -69,7 +75,10 @@ export function TournamentGrid({ records, limit, fromHome = false }: {
         );
         return (
           <Card key={id} $ongoing={ongoing}>
-            <Link to={path} state={{ fromHome }}>{content}</Link>
+            {onDelete
+              ? <button type="button" aria-label={`${title} 토너먼트${count ? ` (${count})` : ''} 삭제`}
+                onClick={() => onDelete(id, sample)}>{content}</button>
+              : <Link to={path} state={{ fromHome }}>{content}</Link>}
           </Card>
         );
       })}
