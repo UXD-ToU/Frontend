@@ -19,7 +19,7 @@ export async function analyzePhoto(photo: File): Promise<PhotoAnalysis> {
   const body = new FormData();
   body.append('image', photo);
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20_000);
+  const timeout = window.setTimeout(() => controller.abort(), 45_000);
 
   try {
     const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1/gifts/analyze`, {
@@ -31,6 +31,9 @@ export async function analyzePhoto(photo: File): Promise<PhotoAnalysis> {
         ? result.message : '사진 분석에 실패했어요. 상품 정보를 직접 입력해 주세요.');
     }
 
+    if (!result || typeof result !== 'object' || Array.isArray(result)) {
+      throw new Error('사진 분석 결과를 확인하지 못했어요. 상품 정보를 직접 입력해 주세요.');
+    }
     return {
       name: typeof result?.name === 'string' ? result.name.trim() : '',
       brand: typeof result?.brand === 'string' ? result.brand.trim() : '',
