@@ -5,7 +5,7 @@ const photoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 type PhotoAnalysis = Pick<GiftDraft, 'name' | 'brand' | 'price'>;
 
-export async function analyzePhoto(photo: File): Promise<PhotoAnalysis> {
+export async function analyzePhoto(photo: File, signal?: AbortSignal): Promise<PhotoAnalysis> {
   if (!photoTypes.has(photo.type) || photo.size === 0 || photo.size > maxPhotoBytes) {
     throw new Error('사진 분석은 3MB 이하의 JPEG, PNG, WebP 파일을 지원해요. 정보는 직접 입력할 수 있어요.');
   }
@@ -19,7 +19,10 @@ export async function analyzePhoto(photo: File): Promise<PhotoAnalysis> {
   const body = new FormData();
   body.append('image', photo);
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 45_000);
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
+  const timeout = window.setTimeout(abort, 45_000);
 
   try {
     const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1/gifts/analyze`, {
@@ -46,5 +49,6 @@ export async function analyzePhoto(photo: File): Promise<PhotoAnalysis> {
     throw error;
   } finally {
     window.clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
 }

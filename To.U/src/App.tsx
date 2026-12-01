@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStoredRecords } from './useStoredRecords';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -11,6 +11,7 @@ import { FriendsContext } from './pages/friends/friendData';
 import { FriendDetailPage, FriendEditorPage, FriendsPage } from './pages/friends/FriendsPages';
 import { Community } from './pages/community/Community';
 import { initialPosts } from './pages/community/data';
+import { AnalysisPage, type AnalysisRequest } from './pages/AnalysisPage';
 import { FriendPickerPage } from './pages/FriendPickerPage';
 import { GiftPage } from './pages/GiftPage';
 import { HomePage } from './pages/HomePage';
@@ -41,6 +42,9 @@ function TournamentPage() {
 
 export function App() {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const [analysis, setAnalysis] = useState<AnalysisRequest | null>(null);
+  const [linkInput, setLinkInput] = useState('');
   const [draft, setDraft] = useState<GiftDraft>(emptyDraft);
   const [posts, setPosts] = useStoredRecords('tou:posts:v1', initialPosts);
   const [friendList, setFriendList] = useStoredRecords('tou:friends:v1', friends);
@@ -50,6 +54,20 @@ export function App() {
   const notify = useToast();
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname, search]);
+  useEffect(() => {
+    if (pathname !== '/gifts/analyzing') setAnalysis(null);
+  }, [pathname]);
+
+  function startAnalysis(request: AnalysisRequest) {
+    if (request.kind === 'link') setLinkInput(request.url);
+    setAnalysis(request);
+    navigate('/gifts/analyzing');
+  }
+
+  const completeAnalysis = useCallback((result: GiftDraft) => {
+    setDraft(result);
+    setLinkInput(result.sourceUrl);
+  }, []);
 
   function updateDraft(patch: Partial<GiftDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -59,6 +77,7 @@ export function App() {
     const gift = { ...draft, name: draft.name.trim(), id: crypto.randomUUID() };
     setGifts((current) => [gift, ...current]);
     setDraft(emptyDraft);
+    setLinkInput('');
     notify('선물 후보를 등록했어요.');
     return giftPath(gift.id);
   }
@@ -72,8 +91,10 @@ export function App() {
   return (
     <FriendsContext.Provider value={friendList}>
       <Routes>
-        <Route index element={<HomePage onStart={setDraft} profilePhoto={profile.photo} />} />
-        <Route path="gifts/link" element={<LinkPage initialUrl={draft.sourceUrl} onStart={setDraft} />} />
+        <Route index element={<HomePage onAnalyze={(files) => startAnalysis({ kind: 'image', files })} profilePhoto={profile.photo} />} />
+        <Route path="gifts/link" element={<LinkPage initialUrl={linkInput || draft.sourceUrl}
+          onAnalyze={(url) => startAnalysis({ kind: 'link', url })} />} />
+        <Route path="gifts/analyzing" element={<AnalysisPage request={analysis} onComplete={completeAnalysis} />} />
         <Route path="gifts/new" element={<GiftPage draft={draft} onChange={updateDraft} onSave={saveGift} />} />
         <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
           onSelect={(friendId) => updateDraft({ friendId })} />} />

@@ -1,4 +1,4 @@
-export function readPhotos(files: FileList, capacity: number): Promise<string[]> {
+export function readPhotos(files: FileList | readonly File[], capacity: number): Promise<string[]> {
   const selected = Array.from(files);
   if (selected.length > capacity) throw new Error('사진은 최대 5장까지 등록할 수 있어요.');
   if (selected.some((file) => !file.type.startsWith('image/'))) {
