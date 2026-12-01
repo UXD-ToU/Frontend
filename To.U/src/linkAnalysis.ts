@@ -25,12 +25,21 @@ export async function analyzeGift({ url, signal }: { url: string; signal?: Abort
     if (!result || typeof result !== 'object' || Array.isArray(result)) {
       throw new Error('상품 분석 결과를 확인하지 못했어요. 직접 입력해 주세요.');
     }
-    let image = '';
-    if (typeof result.imageUrl === 'string') {
+    const images: string[] = [];
+    const candidates: unknown[] = [
+      ...(Array.isArray(result.imageUrls) ? result.imageUrls : []),
+      result.imageUrl,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string') continue;
       try {
-        const parsed = new URL(result.imageUrl);
-        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') image = parsed.href;
-      } catch { /* An invalid image URL must not prevent manual registration. */ }
+        const parsed = new URL(candidate);
+        if ((parsed.protocol === 'https:' || parsed.protocol === 'http:')
+          && !parsed.username && !parsed.password && !images.includes(parsed.href)) {
+          images.push(parsed.href);
+        }
+      } catch { /* Invalid image URLs must not prevent manual registration. */ }
+      if (images.length === 5) break;
     }
     return {
       ...emptyDraft,
@@ -38,7 +47,7 @@ export async function analyzeGift({ url, signal }: { url: string; signal?: Abort
       name: typeof result.name === 'string' ? result.name.trim() : '',
       brand: typeof result.brand === 'string' ? result.brand.trim() : '',
       price: Number.isSafeInteger(result.price) && result.price >= 0 ? String(result.price) : '',
-      images: image ? [image] : [],
+      images,
     };
   } catch (error) {
     if (controller.signal.aborted || error instanceof TypeError || error instanceof SyntaxError) {
