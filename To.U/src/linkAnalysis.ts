@@ -1,0 +1,48 @@
+import { emptyDraft, type GiftDraft } from './mock';
+
+export async function analyzeGift({ url }: { url: string }): Promise<GiftDraft> {
+  const apiBase = import.meta.env.VITE_API_BASE_URL?.trim()
+    || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
+  if (!apiBase) throw new Error('상품 분석 서버가 연결되지 않았어요. 직접 입력해 주세요.');
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/v1/gifts/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+      signal: controller.signal,
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(typeof result?.message === 'string'
+        ? result.message : '상품 분석에 실패했어요. 직접 입력해 주세요.');
+    }
+    if (!result || typeof result !== 'object' || Array.isArray(result)) {
+      throw new Error('상품 분석 결과를 확인하지 못했어요. 직접 입력해 주세요.');
+    }
+    let image = '';
+    if (typeof result.imageUrl === 'string') {
+      try {
+        const parsed = new URL(result.imageUrl);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') image = parsed.href;
+      } catch { /* An invalid image URL must not prevent manual registration. */ }
+    }
+    return {
+      ...emptyDraft,
+      sourceUrl: url,
+      name: typeof result.name === 'string' ? result.name.trim() : '',
+      brand: typeof result.brand === 'string' ? result.brand.trim() : '',
+      price: Number.isSafeInteger(result.price) && result.price >= 0 ? String(result.price) : '',
+      images: image ? [image] : [],
+    };
+  } catch (error) {
+    if (controller.signal.aborted || error instanceof TypeError || error instanceof SyntaxError) {
+      throw new Error('상품 분석 서버에서 응답을 받지 못했어요. 직접 입력해 주세요.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
