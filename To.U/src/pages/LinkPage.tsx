@@ -84,7 +84,8 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
       const result = await analyzeGift({ url: url.href, signal: request.signal });
       if (active.current !== request) return;
       onStart(result);
-      if (!result.name || !result.brand || !result.price || !result.images.length) notify('확인하지 못한 상품 정보는 직접 입력해 주세요.');
+      if (!result.name || !result.brand || !result.price) notify('확인하지 못한 상품 정보는 직접 입력해 주세요.');
+      else if (!result.images.length) notify('상품 사진은 직접 추가해 주세요.');
       navigate('/gifts/new');
     } catch (error) {
       if (active.current !== request) return;
@@ -113,7 +114,7 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
         </UrlField>
         {busy && <Progress role="status">
           <progress aria-label="상품 정보 분석 중" />
-          <p>{elapsed < 15 ? '상품 정보를 확인하고 있어요.' : '쇼핑몰 응답을 기다리고 있어요. 조금 더 걸릴 수 있어요.'}</p>
+          <p>{elapsed < 15 ? '상품 페이지를 확인하고 있어요.' : 'AI가 상품명과 가격을 확인하고 있어요. 직접 입력할 수도 있어요.'}</p>
           <p>{elapsed}초 경과</p>
           <button type="button" onClick={manualEntry}>기다리지 않고 직접 입력하기</button>
         </Progress>}
