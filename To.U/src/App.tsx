@@ -18,6 +18,8 @@ import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
 import { ProfilePage, type Profile } from './pages/ProfilePage';
 import { ProfileEditPage } from './pages/ProfileEditPage';
+import { SharedTournamentPage, TournamentSelectionPage } from './pages/tournaments/TournamentSelectionPage';
+import { getTournamentStatus, type CreatedTournament } from './pages/tournaments/api';
 import { TournamentMatchPage } from './pages/TournamentMatchPage';
 import { giftPath, initialWishlistGifts, type WishlistGift } from './pages/wishlist/data';
 import { WishlistEditFlow } from './pages/wishlist/WishlistEditFlow';
@@ -27,15 +29,14 @@ const Section = styled.section`
   margin-top: 38px;
 
   > p { margin-bottom: 16px; }
-  a { color: #a63054; }
 `;
 
-function TournamentPage() {
+function TournamentPage({ records }: { records: CreatedTournament[] }) {
   const navigate = useNavigate();
   return (
     <MobileLayout showNav>
       <PageHeader title="최근 토너먼트" onBack={() => navigate('/')} />
-      <Section><TournamentGrid /></Section>
+      <Section><TournamentGrid records={records} /></Section>
     </MobileLayout>
   );
 }
@@ -49,6 +50,7 @@ export function App() {
   const [posts, setPosts] = useStoredRecords('tou:posts:v1', initialPosts);
   const [friendList, setFriendList] = useStoredRecords('tou:friends:v1', friends);
   const [gifts, setGifts] = useStoredRecords<WishlistGift>('tou:gifts:v1', initialWishlistGifts);
+  const [tournaments, setTournaments] = useStoredRecords<CreatedTournament>('tou:tournaments:v1', []);
   const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
   const notify = useToast();
@@ -57,6 +59,35 @@ export function App() {
   useEffect(() => {
     if (pathname !== '/gifts/analyzing') setAnalysis(null);
   }, [pathname]);
+
+  const markTournamentComplete = useCallback((id: string) => {
+    setTournaments((current) => current.some((record) => record.id === id && !record.completed)
+      ? current.map((record) => record.id === id ? { ...record, completed: true } : record)
+      : current);
+  }, [setTournaments]);
+
+  useEffect(() => {
+    if (pathname !== '/' && pathname !== '/tournaments') return;
+    const ongoing = tournaments.filter(({ completed }) => !completed);
+    if (!ongoing.length) return;
+
+    const controller = new AbortController();
+    const refresh = () => {
+      ongoing.forEach(({ id }) => {
+        void getTournamentStatus(id, controller.signal).then(({ winnerId }) => {
+          if (winnerId && !controller.signal.aborted) markTournamentComplete(id);
+        }).catch(() => { /* Retain the last known status while offline. */ });
+      });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [pathname, tournaments, markTournamentComplete]);
 
   function startAnalysis(request: AnalysisRequest) {
     if (request.kind === 'link') setLinkInput(request.url);
@@ -91,15 +122,24 @@ export function App() {
   return (
     <FriendsContext.Provider value={friendList}>
       <Routes>
-        <Route index element={<HomePage onAnalyze={(files) => startAnalysis({ kind: 'image', files })} profilePhoto={profile.photo} />} />
+        <Route index element={<HomePage onAnalyze={(files) => startAnalysis({ kind: 'image', files })} profilePhoto={profile.photo} tournaments={tournaments} />} />
         <Route path="gifts/link" element={<LinkPage initialUrl={linkInput || draft.sourceUrl}
           onAnalyze={(url) => startAnalysis({ kind: 'link', url })} />} />
         <Route path="gifts/analyzing" element={<AnalysisPage request={analysis} onComplete={completeAnalysis} />} />
         <Route path="gifts/new" element={<GiftPage draft={draft} onChange={updateDraft} onSave={saveGift} />} />
         <Route path="gifts/new/friends" element={<FriendPickerPage friendId={draft.friendId}
           onSelect={(friendId) => updateDraft({ friendId })} />} />
-        <Route path="tournaments" element={<TournamentPage />} />
-        <Route path="tournaments/pink" element={<TournamentMatchPage />} />
+        <Route path="tournaments" element={<TournamentPage records={tournaments} />} />
+        <Route path="tournaments/pink" element={<TournamentMatchPage onFinish={markTournamentComplete} />} />
+        <Route path="tournaments/sample/:sampleId" element={<TournamentMatchPage creatorResult
+          onFinish={markTournamentComplete} />} />
+        <Route path="tournaments/new/:friendId" element={<TournamentSelectionPage gifts={gifts}
+          onCreate={(record) => setTournaments((current) => [record, ...current])} />} />
+        <Route path="tournaments/shared/:tournamentId" element={<SharedTournamentPage records={tournaments}
+          gifts={gifts} onFinish={markTournamentComplete} />} />
+        <Route path="tournaments/play/:tournamentId" element={<TournamentMatchPage onFinish={markTournamentComplete} />} />
+        <Route path="tournaments/result/:tournamentId" element={<TournamentMatchPage creatorResult
+          onFinish={markTournamentComplete} />} />
         <Route path="wishlist" element={<WishlistPage gifts={gifts} />} />
         <Route path="wishlist/:friendId" element={<RecipientWishlistPage gifts={gifts} />} />
         <Route path="wishlist/gifts/:giftId" element={<WishlistGiftPage gifts={gifts}

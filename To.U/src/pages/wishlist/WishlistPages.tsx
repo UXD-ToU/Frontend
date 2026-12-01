@@ -2,6 +2,7 @@ import { startTransition, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { ConfirmDialog, useToast } from '../../components/Feedback';
+import { FloatingAction } from '../../components/FloatingAction';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { asset } from '../../styles';
@@ -230,6 +231,9 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
           <Link key={gift.id} to={detailLink(gift)} state={state} aria-label={gift.name}><GiftPhoto gift={gift} /></Link>
         ))} />
       )}
+      {collection.length >= 2 && <FloatingAction to={`/tournaments/new/${recipient.id}`} state={{ fromHome, grid }}>
+        <img src={asset('community/compose.svg')} alt="" />토너먼트 만들기
+      </FloatingAction>}
       {collection.length === 0 && <Empty>등록한 선물 후보가 없어요.<br /><Link to="/">선물 후보 등록하러 가기</Link></Empty>}
     </MobileLayout>
   );

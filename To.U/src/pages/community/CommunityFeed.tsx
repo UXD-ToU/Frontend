@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
+import { FloatingAction } from '../../components/FloatingAction';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { asset } from '../../styles';
@@ -96,25 +97,6 @@ const Dots = styled.div`
   button[aria-pressed=true]::after { background: #555; }
 `;
 
-const Compose = styled(Link)`
-  position: fixed;
-  z-index: 2;
-  bottom: calc(var(--nav-offset) + 73px);
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: white;
-  box-shadow: 0 1px 7px rgb(0 0 0 / 12%);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-`;
-
 const Status = styled.p`
   margin: 8px 0;
   font-size: 14px;
@@ -193,9 +175,9 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
           </Section>
         </>
       )}
-      <Compose to="/community/new" onClick={() => onNew(filter === '연인' ? '연인' : '친구')}>
+      <FloatingAction to="/community/new" onClick={() => onNew(filter === '연인' ? '연인' : '친구')}>
         <img src={communityAsset('compose')} alt="" />글쓰기
-      </Compose>
+      </FloatingAction>
     </MobileLayout>
   );
 }
