@@ -5,7 +5,8 @@ import { FormFooter } from '../components/FormFooter';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Feedback';
 import { MobileLayout } from '../components/MobileLayout';
-import { analyzeGift, type GiftDraft } from '../mock';
+import { emptyDraft, type GiftDraft } from '../mock';
+import { analyzeGift } from '../linkAnalysis';
 import { asset, FieldLine, PrimaryButton } from '../styles';
 
 const Form = styled.form`
@@ -34,6 +35,7 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const value = link.trim();
     let url: URL;
     try {
@@ -50,8 +52,10 @@ export function LinkPage({ initialUrl, onStart }: { initialUrl: string; onStart:
     try {
       onStart(await analyzeGift({ url: url.href }));
       navigate('/gifts/new');
-    } catch {
-      notify('상품 정보를 불러오지 못했어요.', 'alert');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '상품 정보를 불러오지 못했어요. 직접 입력해 주세요.', 'alert');
+      onStart({ ...emptyDraft, sourceUrl: url.href });
+      navigate('/gifts/new');
     } finally {
       setBusy(false);
     }
