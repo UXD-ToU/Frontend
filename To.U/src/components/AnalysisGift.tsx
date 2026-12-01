@@ -1,11 +1,6 @@
 import { useId } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { asset } from '../styles';
-
-const showAnimation = keyframes`
-  0%, 12%, 88%, 100% { opacity: 0; }
-  23%, 77% { opacity: 1; }
-`;
 
 const tiedLoop = 'M179 110 C151 75 121 55 103 65 C68 74 68 127 100 137 C123 144 152 125 179 119 Z';
 const looseLoop = 'M179 120 C147 105 120 78 93 76 C67 74 59 104 31 117 C61 121 75 103 94 104 C124 107 145 131 179 132 Z';
@@ -19,22 +14,15 @@ const Frame = styled.svg`
   width: min(calc(100% - 34px), 359px, 52dvh);
   height: auto;
   margin-inline: auto;
-
-  .reduced-motion-gift { display: none; }
-  .untying { opacity: 0; animation: ${showAnimation} 3.6s ease-in-out infinite; }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tied-gift, .untying { display: none; }
-    .reduced-motion-gift { display: block; }
-  }
 `;
 
+const ribbonCycle = '3.6s';
 const gift = asset('analysis-gift.png');
 
 function RibbonMotion({ tied, loose }: { tied: string; loose: string }) {
-  return <animate attributeName="d" dur="3.6s" repeatCount="indefinite"
+  return <animate attributeName="d" dur={ribbonCycle} repeatCount="indefinite"
     values={`${tied};${tied};${loose};${loose};${tied};${tied}`}
-    keyTimes="0;.12;.42;.58;.88;1" calcMode="spline"
+    keyTimes="0;.04;.42;.58;.96;1" calcMode="spline"
     keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" />;
 }
 
@@ -51,11 +39,13 @@ export function AnalysisGift() {
         </linearGradient>
         <clipPath id={`${id}-base`}><rect y="194" width="359" height="165" /></clipPath>
       </defs>
-      <image className="tied-gift" href={gift} width="359" height="359">
-        <animate attributeName="opacity" dur="3.6s" repeatCount="indefinite"
-          values="1;1;0;0;1;1" keyTimes="0;.12;.23;.77;.88;1" />
+      <image href={gift} width="359" height="359">
+        <animate attributeName="opacity" dur={ribbonCycle} repeatCount="indefinite"
+          values="1;1;0;0;1;1" keyTimes="0;.04;.20;.80;.96;1" />
       </image>
-      <g className="untying">
+      <g opacity="0">
+        <animate attributeName="opacity" dur={ribbonCycle} repeatCount="indefinite"
+          values="0;0;1;1;0;0" keyTimes="0;.04;.20;.80;.96;1" />
         <image href={gift} width="359" height="359" clipPath={`url(#${id}-base)`} />
         <path d="M64 151 Q64 135 90 122 H269 Q295 135 295 151 V181 Q295 194 282 194 H77 Q64 194 64 181 Z"
           fill={`url(#${id}-lid)`} />
@@ -71,11 +61,10 @@ export function AnalysisGift() {
           </g>
         ))}
         <rect x="161" y="94" width="34" height="35" rx="12" fill="#ffb0cc" stroke="#ffd0e1" strokeWidth="4">
-          <animate attributeName="opacity" dur="3.6s" repeatCount="indefinite"
+          <animate attributeName="opacity" dur={ribbonCycle} repeatCount="indefinite"
             values="1;1;0;0;1;1" keyTimes="0;.18;.4;.6;.82;1" />
         </rect>
       </g>
-      <image className="reduced-motion-gift" href={gift} width="359" height="359" />
     </Frame>
   );
 }
