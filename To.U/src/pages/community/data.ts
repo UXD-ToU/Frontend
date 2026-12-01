@@ -33,7 +33,6 @@ export type Post = {
   likes: number;
   liked: boolean;
   comments: Comment[];
-  commentCount?: number;
   photos: string[];
   hot?: boolean;
   poll?: Poll;
@@ -65,7 +64,6 @@ export const initialPosts: Post[] = [
     age: '방금',
     hot: true,
     likes: 2,
-    commentCount: 8,
   },
   {
     ...defaults,
@@ -75,7 +73,6 @@ export const initialPosts: Post[] = [
     body: '나 20후반 애인 30 초반인데,,\n선물을 100일도 하고 크리스마스 선물도 해야...',
     age: '방금',
     likes: 4,
-    commentCount: 12,
     hot: true,
   },
   {
@@ -117,5 +114,5 @@ export function formatDate(now: Date) {
 }
 
 export function commentTotal(post: Post) {
-  return (post.commentCount ?? 0) + post.comments.length;
+  return post.comments.length;
 }
