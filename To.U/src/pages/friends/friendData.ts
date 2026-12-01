@@ -14,7 +14,6 @@ const avatarNames: Record<string, string> = {
   yujin: 'yujin',
   eunsu: 'eunsu',
   jimin: 'friend-jimin',
-  jiho: 'friend-jiho',
 };
 
 export function friendAvatar(friend: Pick<Friend, 'id' | 'photo'>, large = false) {
