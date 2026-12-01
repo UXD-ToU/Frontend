@@ -121,7 +121,7 @@ const Birthdays = styled.ul`
   a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
   img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
-  img[data-gift-avatar] { border-radius: 50%; }
+  img[data-gift-avatar] { border: 1px solid #ffb1c6; border-radius: 50%; }
   b { display: block; font-weight: 600; }
   span { color: var(--muted); }
 `;

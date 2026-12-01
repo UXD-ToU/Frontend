@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
 import { useToast } from '../components/Feedback';
@@ -21,9 +21,9 @@ const Screen = styled.div`
   text-align: center;
 `;
 
-const pulse = keyframes`
-  0%, 100% { width: 55%; }
-  50% { width: 88%; }
+const sweep = keyframes`
+  from { transform: translateX(-100%); }
+  to { transform: translateX(182%); }
 `;
 
 const Progress = styled.div`
@@ -32,6 +32,7 @@ const Progress = styled.div`
   margin: max(-38px, -9.67vw, -5.5dvh) auto 0;
   position: relative;
   border-radius: 200px;
+  overflow: hidden;
   background: var(--gray);
 
   &::after {
@@ -41,11 +42,7 @@ const Progress = styled.div`
     border-radius: inherit;
     background: #ffb1c6;
     width: 55%;
-    animation: ${pulse} 1.8s ease-in-out infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::after { animation: none; }
+    animation: ${sweep} 1.6s linear infinite;
   }
 `;
 
@@ -58,26 +55,17 @@ const Copy = styled.div`
   p { margin-top: 4px; color: var(--line); font-size: 16px; line-height: 19px; }
 `;
 
-const Manual = styled.button`
-  margin-top: 20px;
-  min-height: 44px;
-  font-size: 14px;
-  text-decoration: underline;
-`;
-
 export function AnalysisPage({ request, onComplete }: {
   request: AnalysisRequest | null;
   onComplete: (draft: GiftDraft) => void;
 }) {
   const navigate = useNavigate();
   const notify = useToast();
-  const active = useRef<AbortController>(null);
 
   useEffect(() => {
     if (!request) return;
     const input = request;
     const controller = new AbortController();
-    active.current = controller;
 
     function finish(draft: GiftDraft) {
       onComplete(draft);
@@ -130,24 +118,15 @@ export function AnalysisPage({ request, onComplete }: {
 
   if (!request) return <Navigate to="/" replace />;
 
-  function manualEntry(url: string) {
-    active.current?.abort();
-    onComplete({ ...emptyDraft, sourceUrl: url });
-    navigate('/gifts/new', { replace: true });
-  }
-
   return (
     <MobileLayout background={background}>
       <Screen>
         <AnalysisGift />
-        <Progress aria-hidden="true" />
+        <Progress role="progressbar" aria-label="상품 정보 분석 중" />
         <Copy role="status">
           <h1>{request.kind === 'image' ? '이미지를 분석하고 있어요' : '링크를 분석하고 있어요'}</h1>
           <p>조금만 기다려주세요</p>
         </Copy>
-        {request.kind === 'link' && <Manual type="button" onClick={() => manualEntry(request.url)}>
-          기다리지 않고 직접 입력하기
-        </Manual>}
       </Screen>
     </MobileLayout>
   );
