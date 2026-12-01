@@ -15,7 +15,6 @@ export const friends: Friend[] = [
   { id: 'yujin', name: '유진', birthday: '2000-11-24', days: 3, relation: '', photo: '' },
   { id: 'eunsu', name: '은수', birthday: '2000-12-27', days: 36, relation: '', photo: '' },
   { id: 'jimin', name: '지민', birthday: '2000-12-28', days: 37, upcoming: true, relation: '', photo: '' },
-  { id: 'jiho', name: '지호', birthday: '2000-12-12', days: 21, upcoming: true, relation: '', photo: '' },
 ];
 
 export const tournaments = [

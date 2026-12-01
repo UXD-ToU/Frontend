@@ -126,7 +126,6 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
   const [filter, setFilter] = useState<Category | '전체'>('전체');
   const [slide, setSlide] = useState(0);
   const notify = useToast();
-  const [read, setRead] = useState(false);
   const filtered = posts.filter((post) => filter === '전체' || post.category === filter);
   const hot = filtered.filter((post) => post.hot);
   const latest = filtered.filter((post) => post.id !== 'school');
@@ -138,12 +137,8 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
       {board ? <PageHeader title={title} onBack={() => navigate('/community')} /> : (
         <Header>
           <h1>커뮤니티</h1>
-          <button type="button" aria-label="알림" onClick={() => {
-            notify('새 알림이 없어요.');
-            setRead(true);
-          }}>
+          <button type="button" aria-label="알림" onClick={() => notify('새 알림이 없어요.')}>
             <img src={communityAsset('bell')} alt="" />
-            {!read && <img src={communityAsset('badge')} alt="" />}
           </button>
         </Header>
       )}

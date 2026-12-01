@@ -134,7 +134,7 @@ const Recent = styled.section`
   > a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 `;
 
-const giftAvatars = new Map(['jiho', 'jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
+const giftAvatars = new Map(['jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
   .map((id) => [id, asset(`home-${id}.svg`)]));
 
 export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamentSamples }: {

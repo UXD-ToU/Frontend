@@ -5,7 +5,6 @@ import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
-import { FieldLine } from '../../styles';
 import { commentTotal, communityAsset, type Poll, type Post } from './data';
 
 const Author = styled.div`
@@ -103,32 +102,54 @@ const Toolbar = styled.div`
   display: flex;
   justify-content: space-around;
   gap: 5px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--line);
+  margin-top: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
 
-  button { display: flex; align-items: center; gap: 5px; min-height: 21px; color: #888; font-size: 14px; }
-  button[aria-pressed=false] img { filter: grayscale(1) brightness(.65); }
+  button { display: flex; align-items: center; gap: 5px; min-height: 21px; color: var(--muted); font-size: 14px; }
   button[aria-pressed=true] { color: #b13259; font-weight: 600; }
 `;
 
 const Comments = styled.ul`
   display: grid;
   gap: 16px;
-  margin-top: 24px;
+  margin: 15px 0 20px;
 
   li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 8px; }
   img { width: 31px; height: 31px; border-radius: 50%; object-fit: cover; }
   strong, p { font-size: 14px; font-weight: 500; }
-  small { margin-left: 6px; color: var(--muted); font-size: 12px; }
+  small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
   p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
 
 const CommentForm = styled.form`
   display: flex;
-  margin-top: 15px;
-  gap: 8px;
+  position: fixed;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: calc(var(--keyboard-inset, 0px) + max(30px, env(safe-area-inset-bottom)));
+  width: calc(min(100%, var(--mobile-width)) - 2 * var(--page-inset));
+  min-height: 40px;
+  margin-inline: auto;
+  border-radius: 8px;
+  background: #f0f0f0;
 
-  button { flex: 0 0 auto; padding: 0 12px; border-radius: 8px; background: var(--pink); }
+  [data-keyboard-open] & { bottom: calc(var(--keyboard-inset) + 8px); }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0 0 16px;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+  }
+  input::placeholder { color: var(--muted); font-size: 14px; }
+  button { display: grid; flex: 0 0 40px; place-items: center; }
+`;
+
+const ComposerSpace = styled.div`
+  min-height: 56px;
 `;
 
 const More = styled.div`
@@ -189,7 +210,6 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [more, setMore] = useState(false);
-  const [commenting, setCommenting] = useState(false);
   const [comment, setComment] = useState('');
   const notify = useToast();
 
@@ -198,7 +218,7 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
     if (!comment.trim()) return;
     onComment(comment.trim());
     setComment('');
-    setCommenting(false);
+    input.current?.blur();
   }
 
   async function share(copyOnly = false) {
@@ -213,7 +233,7 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
   }
 
   return (
-    <MobileLayout showNav>
+    <MobileLayout>
       <PageHeader title="커뮤니티" onBack={() => navigate('/community')} action={
         <More>
           <button type="button" aria-label="게시글 옵션" aria-expanded={more} onClick={() => setMore((open) => !open)}>
@@ -231,24 +251,20 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
       {post.poll && <PollWidget poll={post.poll} onVote={onVote} />}
       <Toolbar>
         <button type="button" aria-pressed={post.liked} onClick={onLike}><img src={communityAsset('detail-heart')} alt="" />좋아요</button>
-        <button type="button" aria-expanded={commenting} onClick={() => {
-          setCommenting((open) => !open);
-          if (!commenting) requestAnimationFrame(() => input.current?.focus());
-        }}><img src={communityAsset('detail-comment')} alt="" />댓글 {commentTotal(post)}</button>
+        <button type="button" onClick={() => input.current?.focus({ preventScroll: true })}><img src={communityAsset('detail-comment')} alt="" />댓글 {commentTotal(post)}</button>
         <button type="button" onClick={() => void share()}><img src={communityAsset('share')} alt="" />공유</button>
       </Toolbar>
-      {commenting && (
-        <CommentForm onSubmit={submitComment}>
-          <FieldLine ref={input} value={comment} aria-label="댓글 내용" placeholder="댓글을 입력해 주세요"
-            onChange={(event) => setComment(event.target.value)} />
-          <button type="submit" disabled={!comment.trim()}>등록</button>
-        </CommentForm>
-      )}
       <Comments aria-label="댓글 목록">
         {post.comments.map((item) => (
-          <li key={item.id}><img src={item.avatar} alt="" /><div><strong>{item.author}</strong><small>{item.date}</small><p>{item.text}</p></div></li>
+          <li key={item.id}><img src={item.avatar} alt="" /><div><strong>{item.author}</strong><p>{item.text}</p><small>{item.date}</small></div></li>
         ))}
       </Comments>
+      <ComposerSpace aria-hidden="true" />
+      <CommentForm onSubmit={submitComment}>
+        <input ref={input} value={comment} aria-label="댓글 내용" placeholder="댓글을 입력해주세요" enterKeyHint="send"
+          onChange={(event) => setComment(event.target.value)} />
+        <button type="submit" aria-label="댓글 등록" disabled={!comment.trim()}><img src={communityAsset('send')} alt="" /></button>
+      </CommentForm>
     </MobileLayout>
   );
 }

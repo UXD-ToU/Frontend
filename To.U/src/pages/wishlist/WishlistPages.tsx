@@ -138,18 +138,15 @@ const Actions = styled.div`
   }
 `;
 
-const ShopLink = styled.a`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: fit-content;
-  margin: 16px auto;
-  &:first-of-type { margin-top: 31px; }
-  &:last-child { margin-bottom: 32px; }
+const ShopLinks = styled.div`
+  margin: 24px 0 32px;
+  text-align: center;
   color: var(--muted);
-  font-weight: 600;
-  text-decoration: underline;
+  font-size: 14px;
+
+  > div { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  a { min-height: 32px; display: flex; align-items: center; }
+  span { width: 1px; height: 12px; background: var(--muted); }
 `;
 
 function shoppingKeyword(name: string) {
@@ -278,10 +275,18 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
           });
           notify('선물 후보를 삭제했어요.');
         }} />}
-      <ShopLink href={`https://www.coupang.com/np/search?q=${keyword}`}
-        target="_blank" rel="noopener noreferrer">쿠팡 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
-      <ShopLink href={`https://search.shopping.naver.com/search/all?query=${keyword}`}
-        target="_blank" rel="noopener noreferrer">네이버 쇼핑 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
+      <ShopLinks>
+        <p>온라인에서 상품 찾아보기</p>
+        <div>
+          <a href={`https://www.coupang.com/np/search?q=${keyword}`} target="_blank" rel="noopener noreferrer">
+            <img src={wishlistAsset('coupang.svg')} alt="쿠팡" />
+          </a>
+          <span aria-hidden="true" />
+          <a href={`https://search.shopping.naver.com/search/all?query=${keyword}`} target="_blank" rel="noopener noreferrer">
+            <img src={wishlistAsset('naver-store.png')} alt="네이버 쇼핑" />
+          </a>
+        </div>
+      </ShopLinks>
     </MobileLayout>
   );
 }

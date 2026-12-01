@@ -30,7 +30,7 @@ const Card = styled.li<{ $ongoing: boolean }>`
     line-height: 1.2;
     letter-spacing: -.03em;
   }
-  span {
+  .status {
     position: absolute;
     top: 10px;
     left: 10px;
@@ -43,20 +43,51 @@ const Card = styled.li<{ $ongoing: boolean }>`
   }
 `;
 
-export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false, onDelete }: {
+const Selection = styled.span`
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  z-index: 1;
+  color: white;
+  font-weight: 700;
+  [aria-pressed=true] & { background: var(--accent); }
+`;
+
+const SelectButton = styled.button`
+  position: relative;
+
+  &[aria-pressed=true]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 2px #ffb1c6;
+    border-radius: var(--radius);
+    background: rgb(0 0 0 / 12%);
+    pointer-events: none;
+  }
+`;
+
+export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false, selected = [], onToggle }: {
   records: CreatedTournament[];
   hiddenSamples: string[];
   limit?: number;
   fromHome?: boolean;
-  onDelete?: (id: string, sample: boolean) => void;
+  selected?: string[];
+  onToggle?: (id: string) => void;
 }) {
   const cards = [
     ...records.map(({ id, recipientName, count, completed, thumbnail }) => ({
       id, title: recipientName === '나' ? '나를 위한' : `${recipientName}을 위한`, count, ongoing: !completed, image: thumbnail,
-      path: completed ? resultPath(id) : createdPath(id), sample: false,
+      path: completed ? resultPath(id) : createdPath(id),
     })),
     ...tournaments.filter(({ id }) => !hiddenSamples.includes(id)).map(({ id, title, count, ongoing }) => ({
-      id, title, count, ongoing: Boolean(ongoing), image: asset(`tournament-${id}.png`), sample: true,
+      id, title, count, ongoing: Boolean(ongoing), image: asset(`tournament-${id}.png`),
       path: id === 'pink' ? '/tournaments/new/yujin?sample=pink' : `/tournaments/sample/${id}`,
     })),
   ];
@@ -65,19 +96,21 @@ export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false
 
   return (
     <Grid>
-      {cards.slice(0, limit ?? cards.length).map(({ id, title, count, ongoing, image, path, sample }) => {
+      {cards.slice(0, limit ?? cards.length).map(({ id, title, count, ongoing, image, path }) => {
+        const checked = selected.includes(id);
         const content = (
           <>
             {image ? <img alt="" src={image} /> : <div className="placeholder" />}
-            <span>{ongoing ? '진행 중' : '진행 완료'}</span>
+            <span className="status">{ongoing ? '진행 중' : '진행 완료'}</span>
             <p>{title}<br />토너먼트{count && ` (${count})`}</p>
           </>
         );
         return (
           <Card key={id} $ongoing={ongoing}>
-            {onDelete
-              ? <button type="button" aria-label={`${title} 토너먼트${count ? ` (${count})` : ''} 삭제`}
-                onClick={() => onDelete(id, sample)}>{content}</button>
+            {onToggle
+              ? <SelectButton type="button" aria-pressed={checked}
+                aria-label={`${title} 토너먼트${count ? ` (${count})` : ''}`}
+                onClick={() => onToggle(id)}>{content}<Selection aria-hidden="true">{checked ? '✓' : ''}</Selection></SelectButton>
               : <Link to={path} state={{ fromHome }}>{content}</Link>}
           </Card>
         );
