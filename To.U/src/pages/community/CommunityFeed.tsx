@@ -62,6 +62,8 @@ const Card = styled(Link)<{ $hot: boolean }>`
 `;
 
 const Stats = styled.div`
+  [data-liked=true] { color: #b13259; }
+  [data-liked=true] img { width: 11px; height: 10px; }
   display: flex;
   gap: 12px;
   margin-top: 10px;
@@ -114,7 +116,9 @@ function PostCard({ post, hot = false }: { post: Post; hot?: boolean }) {
       <p>{excerpt}</p>
       {!hot && post.poll?.choices.slice(0, 2).map((option, index) => <Option key={index}>{option}</Option>)}
       <Stats>
-        <span aria-label={`좋아요 ${post.likes}`}><img src={communityAsset('heart')} alt="" />{post.likes}</span>
+        <span data-liked={post.liked} aria-label={`좋아요 ${post.likes}${post.liked ? ', 내가 좋아요 누름' : ''}`}>
+          <img src={communityAsset(post.liked ? 'detail-heart' : 'heart')} alt="" />{post.likes}
+        </span>
         <span aria-label={`댓글 ${commentTotal(post)}`}><img src={communityAsset('comment')} alt="" />{commentTotal(post)}</span>
       </Stats>
     </Card>
