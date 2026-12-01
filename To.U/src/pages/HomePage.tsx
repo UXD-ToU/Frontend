@@ -1,15 +1,11 @@
-import { useToast } from '../components/Feedback';
-import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { MobileLayout } from '../components/MobileLayout';
 import { TournamentGrid } from '../components/TournamentGrid';
-import { emptyDraft, type GiftDraft } from '../mock';
-import { analyzePhoto } from '../photoAnalysis';
 import { asset } from '../styles';
 import { useFriends } from './friends/friendData';
 import { wishlistPath } from './wishlist/data';
-import { readPhotos } from '../photos';
 
 const HomeHeader = styled.header`
   height: 52px;
@@ -125,6 +121,7 @@ const Birthdays = styled.ul`
   a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
   img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
+  img[data-gift-avatar] { border-radius: 50%; }
   b { display: block; font-weight: 600; }
   span { color: var(--muted); }
 `;
@@ -136,53 +133,31 @@ const Recent = styled.section`
   > a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 `;
 
-export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft) => void; profilePhoto: string }) {
-  const navigate = useNavigate();
+const giftAvatars = new Map(['jiho', 'jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
+  .map((id) => [id, asset(`home-${id}.svg`)]));
+
+export function HomePage({ onAnalyze, profilePhoto }: { onAnalyze: (files: File[]) => void; profilePhoto: string }) {
   const friends = useFriends().filter(({ removed }) => !removed);
   const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => (a.days ?? 0) - (b.days ?? 0));
   const nextBirthday = friends.find(({ id }) => id === 'yujin');
   const picker = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const notify = useToast();
-
-  async function registerPhotos(files: FileList | null) {
-    const mainPhoto = files?.[0];
-    if (!files || !mainPhoto) return;
-    setBusy(true);
-    try {
-      const photos = await readPhotos(files, 5);
-      const draft = { ...emptyDraft, images: photos };
-      try {
-        Object.assign(draft, await analyzePhoto(mainPhoto));
-        if (!draft.name) notify('일치하는 상품을 찾지 못했어요. 상품 정보를 직접 입력해 주세요.');
-      } catch (cause) {
-        notify(cause instanceof Error ? cause.message : '사진 분석에 실패했어요.', 'alert');
-      }
-      onStart(draft);
-      navigate('/gifts/new');
-    } catch (cause) {
-      notify(cause instanceof Error ? cause.message : '사진을 불러오지 못했어요.', 'alert');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <MobileLayout showNav>
       <HomeHeader>
         <h1><img src={asset("logo.png")} alt="ToU" /></h1>
-        <Link to="/profile" aria-label="마이페이지"><img src={profilePhoto || asset('profile.png')} alt="" /></Link>
+        <Link to="/profile" aria-label="마이페이지"><img src={profilePhoto || asset('home-profile.svg')} alt="" /></Link>
       </HomeHeader>
       <Register>
         <h2>선물 후보 등록하기</h2>
         <p>사진이나 링크를 추가하면 AI가 상품 정보를 불러와요</p>
         <input ref={picker} type="file" hidden multiple accept="image/*" onChange={(event) => {
-          void registerPhotos(event.currentTarget.files);
+          const files = Array.from(event.currentTarget.files ?? []);
+          if (files.length) onAnalyze(files);
           event.currentTarget.value = '';
         }} />
         <Actions>
-          <button type="button" disabled={busy} onClick={() => picker.current?.click()}>
-            <span><img alt="" src={asset('camera.svg')} /></span>{busy ? '불러오는 중' : '사진으로 등록'}
+          <button type="button" onClick={() => picker.current?.click()}>
+            <span><img alt="" src={asset('camera.svg')} /></span>사진으로 등록
           </button>
           <Link to="/gifts/link"><span><img alt="" src={asset('chain.svg')} /></span>링크로 등록</Link>
         </Actions>
@@ -200,7 +175,8 @@ export function HomePage({ onStart, profilePhoto }: { onStart: (draft: GiftDraft
           {birthdays.map(({ id, name, days, photo }) => (
             <li key={id}>
               <Link to={wishlistPath(id)} state={{ fromHome: true }}>
-                <img src={photo || asset(`${id}.png`)} alt="" /><b>{name}</b><span>D-{days}</span>
+                <img src={photo || giftAvatars.get(id) || asset(`${id}.png`)}
+                  data-gift-avatar={!photo && giftAvatars.has(id) ? '' : undefined} alt="" /><b>{name}</b><span>D-{days}</span>
               </Link>
             </li>
           ))}
