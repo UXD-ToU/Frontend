@@ -143,11 +143,19 @@ const ShopLink = styled.a`
   justify-content: center;
   gap: 4px;
   width: fit-content;
-  margin: 31px auto 32px;
+  margin: 16px auto;
+  &:first-of-type { margin-top: 31px; }
+  &:last-child { margin-bottom: 32px; }
   color: var(--muted);
   font-weight: 600;
   text-decoration: underline;
 `;
+
+function shoppingKeyword(name: string) {
+  const original = name.trim().replace(/\s+/g, ' ');
+  // Remove appended product descriptions without changing the saved product name.
+  return original.split(/[（(]/, 1)[0].trim() || original;
+}
 
 function priceText(price: string) {
   return `${Number(price).toLocaleString('ko-KR')}원`;
@@ -235,6 +243,7 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
   const notify = useToast();
   const gift = gifts.find(({ id }) => id === giftId);
   if (!gift) return <Navigate to="/wishlist" replace />;
+  const keyword = encodeURIComponent(shoppingKeyword(gift.name));
   const back = wishlistPath(gift.friendId) + search;
   const backState = state?.fromHome === true ? { fromHome: true } : undefined;
 
@@ -265,8 +274,10 @@ export function WishlistGiftPage({ gifts, onDelete }: { gifts: WishlistGift[]; o
           });
           notify('선물 후보를 삭제했어요.');
         }} />}
-      <ShopLink href={`https://www.coupang.com/np/search?q=${encodeURIComponent(gift.name)}`}
+      <ShopLink href={`https://www.coupang.com/np/search?q=${keyword}`}
         target="_blank" rel="noopener noreferrer">쿠팡 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
+      <ShopLink href={`https://search.shopping.naver.com/search/all?query=${keyword}`}
+        target="_blank" rel="noopener noreferrer">네이버 쇼핑 검색 결과 보기 <img src={wishlistAsset('external-icon.svg')} alt="" /></ShopLink>
     </MobileLayout>
   );
 }
