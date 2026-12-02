@@ -35,7 +35,6 @@ const Collection = styled(Link)`
   box-shadow: 0 1px 6px rgb(0 0 0 / 16%);
 
   img { width: 100%; aspect-ratio: 1; object-fit: cover; }
-  &:not([data-self]) img { border-radius: 50%; }
   div {
     display: flex;
     align-items: center;
@@ -182,7 +181,7 @@ export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
           return (
             <li key={id}>
               <Collection to={wishlistPath(id)} aria-label={`${name} ${count}개`} data-self={id === 'tou' ? '' : undefined}>
-                <img src={id === selfRecipient.id ? wishlistAsset('tou.png') : friendAvatar({ id, photo })} alt="" />
+                <img src={id === selfRecipient.id ? asset('home-profile.svg') : friendAvatar({ id, photo })} alt="" />
                 <div>{name}<small>{count}개</small></div>
               </Collection>
             </li>

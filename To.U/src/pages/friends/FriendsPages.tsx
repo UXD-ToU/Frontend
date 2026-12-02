@@ -47,7 +47,7 @@ const FriendList = styled.ul`
   margin-top: 24px;
 
   a { display: flex; align-items: center; gap: 20px; font-size: 18px; font-weight: 500; }
-  img { width: 50px; height: 50px; object-fit: cover; border-radius: 50%; }
+  img { width: 50px; height: 50px; object-fit: cover; border: 1px solid var(--line); background: var(--gray); }
 `;
 
 const Empty = styled.p`
@@ -59,7 +59,8 @@ const Empty = styled.p`
 const Portrait = styled.img`
   width: 120px;
   height: 120px;
-  border-radius: 50%;
+  border: 1px solid var(--avatar-pink);
+  background: var(--gray);
   object-fit: cover;
 `;
 

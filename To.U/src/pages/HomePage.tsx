@@ -15,7 +15,7 @@ const HomeHeader = styled.header`
   justify-content: space-between;
 
   h1 img { width: 49px; height: 35px; }
-  a img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+  a img { width: 40px; height: 40px; border: 1px solid var(--line); object-fit: cover; }
 `;
 
 const Register = styled.section`
@@ -121,8 +121,7 @@ const Birthdays = styled.ul`
 
   a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
-  img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin-bottom: 8px; }
-  img[data-gift-avatar] { border: 1px solid #ffb1c6; border-radius: 50%; }
+  img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--avatar-pink); background: var(--gray); margin-bottom: 8px; }
   b { display: block; font-weight: 600; }
   span { color: var(--muted); }
 `;
@@ -200,8 +199,7 @@ export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamen
           {birthdays.map(({ id, name, days, photo }) => (
             <li key={id}>
               <Link to={wishlistPath(id)} state={{ fromHome: true }}>
-                <img src={friendAvatar({ id, photo })}
-                  data-gift-avatar={!photo ? '' : undefined} alt="" /><b>{name}</b><span>{days === 0 ? 'D-Day' : `D-${days}`}</span>
+                <img src={friendAvatar({ id, photo })} alt="" /><b>{name}</b><span>{days === 0 ? 'D-Day' : `D-${days}`}</span>
               </Link>
             </li>
           ))}

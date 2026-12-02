@@ -11,6 +11,7 @@ export const GlobalStyle = createGlobalStyle`
     --line: #d4d4d4;
     --pink: #ffd9e1;
     --accent: #ff7a9e;
+    --avatar-pink: #ffb1c6;
     --radius: 12px;
     --page-inset: clamp(20px, 8.143vw, 32px);
     --mobile-width: 430px;

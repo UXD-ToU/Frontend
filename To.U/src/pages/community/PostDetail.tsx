@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
-import { commentTotal, communityAsset, type Poll, type Post } from './data';
+import { commentTotal, communityAsset, communityAvatar, type Poll, type Post } from './data';
 
 const Author = styled.div`
   display: flex;
@@ -13,7 +13,7 @@ const Author = styled.div`
   gap: 8px;
   margin-top: 26px;
 
-  img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+  img { width: 50px; height: 50px; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
   strong { display: block; font-weight: 500; }
   small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
 `;
@@ -116,7 +116,7 @@ const Comments = styled.ul`
   margin: 15px 0 20px;
 
   li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 8px; }
-  img { width: 31px; height: 31px; border-radius: 50%; object-fit: cover; }
+  img { width: 31px; height: 31px; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
   strong, p { font-size: 14px; font-weight: 500; }
   small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
   p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -242,7 +242,7 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
           {more && <div><button type="button" onClick={() => void share(true)}>링크 복사</button></div>}
         </More>
       } />
-      <Author><img src={post.avatar} alt="" /><div><strong>{post.author}</strong><small>{post.date}</small></div></Author>
+      <Author><img src={communityAvatar(post.avatar)} alt="" /><div><strong>{post.author}</strong><small>{post.date}</small></div></Author>
       <Story>
         <h2>{post.title}</h2>
         <p>{post.body}</p>
@@ -256,7 +256,7 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
       </Toolbar>
       <Comments aria-label="댓글 목록">
         {post.comments.map((item) => (
-          <li key={item.id}><img src={item.avatar} alt="" /><div><strong>{item.author}</strong><p>{item.text}</p><small>{item.date}</small></div></li>
+          <li key={item.id}><img src={communityAvatar(item.avatar)} alt="" /><div><strong>{item.author}</strong><p>{item.text}</p><small>{item.date}</small></div></li>
         ))}
       </Comments>
       <ComposerSpace aria-hidden="true" />
