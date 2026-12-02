@@ -6,7 +6,7 @@ import { BirthdayField } from '../components/BirthdayField';
 import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
-import { ProfilePhotoCrop } from '../components/ProfilePhotoCrop';
+import { PhotoCrop } from '../components/PhotoCrop';
 import { readPhotos } from '../photos';
 import { asset, FieldLine, PrimaryButton } from '../styles';
 import type { Profile } from './ProfilePage';
@@ -129,7 +129,7 @@ export function ProfileEditPage({ profile, onSave }: {
         </Fields>
         <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
       </Form>
-      {photoToCrop && <ProfilePhotoCrop source={photoToCrop} onCancel={() => setPhotoToCrop('')}
+      {photoToCrop && <PhotoCrop title="프로필 사진 조정" source={photoToCrop} onCancel={() => setPhotoToCrop('')}
         onApply={(photo) => {
           setDraft((current) => ({ ...current, photo }));
           setPhotoToCrop('');

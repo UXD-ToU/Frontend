@@ -5,7 +5,7 @@ import { MobileLayout } from '../components/MobileLayout';
 import type { CreatedTournament } from './tournaments/api';
 import { TournamentGrid } from '../components/TournamentGrid';
 import { asset } from '../styles';
-import { useFriends } from './friends/friendData';
+import { friendAvatar, useFriends } from './friends/friendData';
 import { wishlistPath } from './wishlist/data';
 
 const HomeHeader = styled.header`
@@ -137,12 +137,34 @@ const Recent = styled.section`
 const giftAvatars = new Map(['jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
   .map((id) => [id, asset(`home-${id}.svg`)]));
 
+function nextBirthdayDate(birthday: string, year: number, today: number) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return undefined;
+  const original = Date.parse(`${birthday}T00:00:00Z`);
+  if (!Number.isFinite(original) || new Date(original).toISOString().slice(0, 10) !== birthday) return undefined;
+  const monthDay = birthday.slice(5);
+  // A February 29 birthday next occurs in a leap year.
+  for (let candidateYear = year; candidateYear <= year + 8; candidateYear++) {
+    const date = `${candidateYear}-${monthDay}`;
+    const time = Date.parse(`${date}T00:00:00Z`);
+    if (time >= today && new Date(time).toISOString().slice(0, 10) === date) {
+      return { date, days: (time - today) / 86_400_000 };
+    }
+  }
+  return undefined;
+}
+
 export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamentSamples }: {
   onAnalyze: (files: File[]) => void; profilePhoto: string; tournaments: CreatedTournament[]; hiddenTournamentSamples: string[];
 }) {
-  const friends = useFriends().filter(({ removed }) => !removed);
-  const birthdays = friends.filter(({ upcoming }) => upcoming).sort((a, b) => (a.days ?? 0) - (b.days ?? 0));
-  const nextBirthday = friends.find(({ id }) => id === 'yujin');
+  const now = new Date();
+  const year = now.getFullYear();
+  const today = Date.UTC(year, now.getMonth(), now.getDate());
+  const birthdays = useFriends().flatMap((friend) => {
+    if (friend.removed) return [];
+    const next = nextBirthdayDate(friend.birthday, year, today);
+    return next ? [{ ...friend, ...next }] : [];
+  }).sort((a, b) => a.days - b.days).slice(0, 3);
+  const [nextBirthday] = birthdays;
   const picker = useRef<HTMLInputElement>(null);
   return (
     <MobileLayout showNav>
@@ -167,19 +189,22 @@ export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamen
       </Register>
       <Birthday>
         {nextBirthday && <BirthdaySummary>
-          <Calendar><span>생일</span><time dateTime={nextBirthday.birthday}>{nextBirthday.birthday.slice(5).replace('-', '/')}</time></Calendar>
+          <Calendar><span>생일</span><time dateTime={nextBirthday.date}>{nextBirthday.date.slice(5).replace('-', '/')}</time></Calendar>
           <div>
-            <h2>{nextBirthday.name} 님의 생일이<br /><strong>{nextBirthday.days}</strong>일 남았어요!</h2>
+            <h2>{nextBirthday.days === 0
+              ? <>{nextBirthday.name} 님의 생일이<br />오늘이에요!</>
+              : <>{nextBirthday.name} 님의 생일이<br /><strong>{nextBirthday.days}</strong>일 남았어요!</>}</h2>
             <Link to={wishlistPath(nextBirthday.id)} state={{ fromHome: true }}>선물 후보 보러가기 →</Link>
           </div>
         </BirthdaySummary>}
         <h3>다가오는 생일</h3>
+        {birthdays.length === 0 && <p>등록된 친구 생일이 없어요.</p>}
         <Birthdays>
           {birthdays.map(({ id, name, days, photo }) => (
             <li key={id}>
               <Link to={wishlistPath(id)} state={{ fromHome: true }}>
-                <img src={photo || giftAvatars.get(id) || asset(`${id}.png`)}
-                  data-gift-avatar={!photo && giftAvatars.has(id) ? '' : undefined} alt="" /><b>{name}</b><span>D-{days}</span>
+                <img src={photo || giftAvatars.get(id) || friendAvatar({ id, photo })}
+                  data-gift-avatar={!photo && giftAvatars.has(id) ? '' : undefined} alt="" /><b>{name}</b><span>{days === 0 ? 'D-Day' : `D-${days}`}</span>
               </Link>
             </li>
           ))}
