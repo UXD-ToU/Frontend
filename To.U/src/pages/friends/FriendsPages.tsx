@@ -189,7 +189,7 @@ export function FriendDetailPage({ onRemove }: { onRemove: (id: string) => void 
     <MobileLayout>
       <PageHeader onBack={() => navigate(state?.fromHome === true ? '/' : '/friends')} />
       <Summary>
-        <Portrait src={friendAvatar(friend, true)} alt="" />
+        <Portrait src={friendAvatar(friend)} alt="" />
         <h1>{friend.name}</h1>
         <Birthday><img src={asset('cake.svg')} alt="" /><time dateTime={friend.birthday}>{Number(month)}월 {Number(day)}일</time></Birthday>
         {tags.length > 0 && <Tags>{[...new Set(tags)].map((tag) => <li key={tag}>{tag}</li>)}</Tags>}
@@ -250,7 +250,7 @@ function Editor({ initial, onSave }: { initial?: Friend; onSave: (friend: Friend
       <PageHeader title={initial ? '프로필 수정' : '친구 추가'} onBack={() => navigate(initial ? `/friends/${initial.id}` : '/friends')} />
       <EditForm onSubmit={save}>
         <PictureControl>
-          <Portrait src={friendAvatar(draft, true)} alt="친구 프로필 사진" />
+          <Portrait src={friendAvatar(draft)} alt="친구 프로필 사진" />
           <button type="button" aria-label="프로필 사진 변경" disabled={busy} onClick={() => fileInput.current?.click()}>
             <img src={asset('profile-pencil.svg')} alt="" />
           </button>

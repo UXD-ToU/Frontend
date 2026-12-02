@@ -4,7 +4,6 @@ import { asset } from '../../styles';
 export type WishlistGift = GiftDraft & { id: string };
 
 export const selfRecipient = { id: 'tou', name: 'To.U', photo: '', removed: false };
-export const displayedRecipients = ['tou', 'sohee', 'jeongin', 'yujin', 'eunsu', 'jimin'];
 
 export const wishlistAsset = (name: string) => asset(`wishlist/${name}`);
 export const wishlistPath = (friendId: string) => `/wishlist/${friendId}`;

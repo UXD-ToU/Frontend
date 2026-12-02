@@ -121,7 +121,7 @@ const Birthdays = styled.ul`
 
   a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
-  img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px; }
+  img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin-bottom: 8px; }
   img[data-gift-avatar] { border: 1px solid #ffb1c6; border-radius: 50%; }
   b { display: block; font-weight: 600; }
   span { color: var(--muted); }
@@ -133,9 +133,6 @@ const Recent = styled.section`
   h2 { font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
   > a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 `;
-
-const giftAvatars = new Map(['jeongin', 'sohee', 'jimin', 'yujin', 'eunsu']
-  .map((id) => [id, asset(`home-${id}.svg`)]));
 
 function nextBirthdayDate(birthday: string, year: number, today: number) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return undefined;
@@ -203,8 +200,8 @@ export function HomePage({ onAnalyze, profilePhoto, tournaments, hiddenTournamen
           {birthdays.map(({ id, name, days, photo }) => (
             <li key={id}>
               <Link to={wishlistPath(id)} state={{ fromHome: true }}>
-                <img src={photo || giftAvatars.get(id) || friendAvatar({ id, photo })}
-                  data-gift-avatar={!photo && giftAvatars.has(id) ? '' : undefined} alt="" /><b>{name}</b><span>{days === 0 ? 'D-Day' : `D-${days}`}</span>
+                <img src={friendAvatar({ id, photo })}
+                  data-gift-avatar={!photo ? '' : undefined} alt="" /><b>{name}</b><span>{days === 0 ? 'D-Day' : `D-${days}`}</span>
               </Link>
             </li>
           ))}

@@ -61,7 +61,10 @@ const Photo = styled.div`
     height: 28px;
     border-radius: 50%;
     background: #fff;
-    font-size: 20px;
+    display: grid;
+    place-items: center;
+
+    img { width: 12px; height: 12px; }
   }
   &:hover > button, &:focus-within > button { opacity: 1; }
   @media (hover: none) {
@@ -181,7 +184,9 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
                 <span><img src={asset('profile-pencil.svg')} alt="" /></span>
               </button>
               <button className="remove" type="button" disabled={busy} aria-label={`상품 사진 ${index + 1} 삭제`}
-                onClick={() => onChange({ images: draft.images.filter((_, item) => item !== index) })}>×</button>
+                onClick={() => onChange({ images: draft.images.filter((_, item) => item !== index) })}>
+                <img src={asset('close.svg')} alt="" />
+              </button>
             </Photo>
           ))}
           {draft.images.length < 5 && (

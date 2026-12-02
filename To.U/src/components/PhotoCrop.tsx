@@ -143,7 +143,6 @@ export function PhotoCrop({ source, title, onCancel, onApply }: {
       onCancel();
     }}>
       <h2 id={titleId}>{title}</h2>
-      <p>사진을 끌어서 위치를 맞춰 주세요. 마우스 휠이나 +/− 키로 확대할 수 있어요.</p>
       <Preview ref={preview} tabIndex={0} role="group" aria-label="사진 조정 영역"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary || !ratio || saving) return;
