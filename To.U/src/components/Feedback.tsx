@@ -39,7 +39,7 @@ const Toast = styled.p<{ $error: boolean }>`
   }
 `;
 
-const Dialog = styled.dialog`
+const Dialog = styled.dialog<{ $light: boolean }>`
   ${darkSurface}
   width: min(320px, calc(100% - 40px));
   max-width: none;
@@ -51,9 +51,19 @@ const Dialog = styled.dialog`
 
   &::backdrop { background: rgb(0 0 0 / 30%); }
   h2 { font-size: 17px; line-height: 1.4; font-weight: 600; }
+
+  ${({ $light }) => $light && css`
+    width: min(329px, calc(100% - 32px));
+    padding: 25px 24px 22px;
+    border-radius: 20px;
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 0 5px rgb(0 0 0 / 25%);
+    h2 { font-size: 18px; font-weight: 500; letter-spacing: -.03em; }
+  `}
 `;
 
-const Actions = styled.div`
+const Actions = styled.div<{ $light: boolean }>`
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -70,6 +80,13 @@ const Actions = styled.div`
 
   button:last-child { background: var(--pink); color: var(--ink); }
   button:focus-visible { outline: 2px solid white; }
+
+  ${({ $light }) => $light && css`
+    margin-top: 17px;
+    button { min-height: 46px; font-size: 16px; font-weight: 500; }
+    button:first-child { background: var(--gray); }
+    button:focus-visible { outline-color: #ad365d; }
+  `}
 `;
 
 type Notify = (message: string, kind?: 'status' | 'alert') => void;
@@ -127,9 +144,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function ConfirmDialog({ title, confirmLabel, onCancel, onConfirm }: {
+export function ConfirmDialog({ title, confirmLabel, onCancel, onConfirm, light = false }: {
   title: string;
   confirmLabel: string;
+  light?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -149,7 +167,7 @@ export function ConfirmDialog({ title, confirmLabel, onCancel, onConfirm }: {
   }
 
   return (
-    <Dialog ref={dialog} aria-labelledby={titleId}
+    <Dialog $light={light} ref={dialog} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); dismiss(onCancel); }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -157,7 +175,7 @@ export function ConfirmDialog({ title, confirmLabel, onCancel, onConfirm }: {
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss(onCancel);
       }}>
       <h2 id={titleId}>{title}</h2>
-      <Actions>
+      <Actions $light={light}>
         <button type="button" autoFocus onClick={() => dismiss(onCancel)}>취소</button>
         <button type="button" onClick={() => dismiss(onConfirm)}>{confirmLabel}</button>
       </Actions>

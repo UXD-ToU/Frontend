@@ -2,7 +2,7 @@ import { shareLink } from '../../shareLink';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { useToast } from '../../components/Feedback';
+import { ConfirmDialog, useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
 import { commentTotal, communityAsset, communityAvatar, type CommentEntry, type Poll, type Post } from './data';
@@ -181,11 +181,14 @@ const More = styled.div`
     z-index: 1;
     right: 0;
     top: 36px;
+    display: grid;
+    gap: 4px;
     width: max-content;
     background: white;
     box-shadow: 0 2px 10px #0002;
     border-radius: 8px;
-    padding: 10px 14px;
+    padding: 6px;
+    button { padding: 8px 10px; text-align: left; }
     font-size: 14px;
   }
 `;
@@ -237,15 +240,18 @@ function CommentView({ item, replying, onReply }: {
   </article>;
 }
 
-export function PostDetail({ post, onVote, onLike, onComment }: {
+export function PostDetail({ post, onVote, onLike, onComment, onEdit, onDelete }: {
   post: Post;
   onVote: (choices: number[]) => void;
   onLike: () => void;
   onComment: (text: string, parentId?: string) => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [more, setMore] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [comment, setComment] = useState('');
   const [replyText, setReplyText] = useState('');
   const [replyId, setReplyId] = useState<string>();
@@ -272,9 +278,9 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
     input.current?.blur();
   }
 
-  async function share(copyOnly = false) {
+  async function share() {
     try {
-      const result = await shareLink(location.href, post.title, copyOnly);
+      const result = await shareLink(location.href, post.title);
       if (result === 'copied') notify('게시글 링크를 복사했어요.');
       if (result === 'unavailable') notify('주소창에서 게시글 링크를 복사해 주세요.');
     } catch (error) {
@@ -285,14 +291,19 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
 
   return (
     <MobileLayout>
-      <PageHeader title="커뮤니티" onBack={() => navigate('/community')} action={
+      <PageHeader title="커뮤니티" onBack={() => navigate('/community')} action={onEdit && onDelete && (
         <More>
           <button type="button" aria-label="게시글 옵션" aria-expanded={more} onClick={() => setMore((open) => !open)}>
             <img src={communityAsset('more')} alt="" />
           </button>
-          {more && <div><button type="button" onClick={() => void share(true)}>링크 복사</button></div>}
+          {more && <div>
+            <button type="button" onClick={onEdit}>게시글 수정</button>
+            <button type="button" onClick={() => { setMore(false); setConfirming(true); }}>게시글 삭제</button>
+          </div>}
         </More>
-      } />
+      )} />
+      {confirming && onDelete && <ConfirmDialog light title="이 게시글을 삭제할까요?" confirmLabel="삭제하기"
+        onCancel={() => setConfirming(false)} onConfirm={onDelete} />}
       <Author><img src={communityAvatar(post.avatar)} alt="" /><div><strong>{post.author}</strong><small>{post.date}</small></div></Author>
       <Story>
         <h2>{post.title}</h2>

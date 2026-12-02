@@ -128,11 +128,13 @@ const Switch = styled.input`
   &:checked { justify-content: flex-end; background: #ffb1c6; }
 `;
 
-export function CommunityComposer({ draft, setDraft, onClose, onPublish }: {
+export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPath = '/community/new/poll', editing = false }: {
   draft: PostDraft;
   setDraft: Dispatch<SetStateAction<PostDraft>>;
   onClose: () => void;
   onPublish: () => void;
+  pollPath?: string;
+  editing?: boolean;
 }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
@@ -160,8 +162,8 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish }: {
 
   return (
     <MobileLayout>
-      <PageHeader close title="글쓰기" onBack={onClose} action={
-        <Publish type="submit" form="community-post" disabled={!ready}>등록</Publish>
+      <PageHeader close title={editing ? "게시글 수정" : "글쓰기"} onBack={onClose} action={
+        <Publish type="submit" form="community-post" disabled={!ready}>{editing ? "저장" : "등록"}</Publish>
       } />
       <Form id="community-post" onSubmit={submit}>
         <Title aria-label="제목" placeholder="제목을 입력해주세요" value={draft.title}
@@ -187,7 +189,7 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish }: {
             <button type="button" aria-label="사진 첨부" disabled={busy || draft.photos.length >= 5}
               onClick={() => input.current?.click()}><img src={communityAsset('photo')} alt="" /></button>
             <button type="button" aria-label={draft.poll ? '투표 수정' : '투표 만들기'} disabled={busy}
-              onClick={() => navigate('/community/new/poll')}><img src={communityAsset('poll-icon')} alt="" /></button>
+              onClick={() => navigate(pollPath)}><img src={communityAsset('poll-icon')} alt="" /></button>
           </Tools>
         </ComposerFooter>
       </Form>
