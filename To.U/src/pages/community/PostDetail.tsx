@@ -13,7 +13,7 @@ const Author = styled.div`
   gap: 8px;
   margin-top: 26px;
 
-  img { width: 50px; height: 50px; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
+  img { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
   strong { display: block; font-weight: 500; }
   small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
 `;
@@ -116,7 +116,7 @@ const Comments = styled.ul`
   margin: 15px 0 20px;
 
   li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 8px; }
-  img { width: 31px; height: 31px; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
+  img { width: 31px; height: 31px; border-radius: 50%; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
   strong, p { font-size: 14px; font-weight: 500; }
   small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
   p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
