@@ -15,6 +15,10 @@ const Publish = styled.button`
   &:disabled { color: #ff9db6; }
 `;
 
+const PublishPoll = styled(Publish)`
+  &:disabled { color: #757575; }
+`;
+
 const Form = styled.form`
   flex: 1;
   display: flex;
@@ -204,7 +208,7 @@ export function PollEditor({ initial, onSave, onClose }: {
   return (
     <MobileLayout>
       <PageHeader close title="투표 만들기" onBack={onClose} action={
-        <Publish type="submit" form="community-poll" disabled={!ready}>등록</Publish>
+        <PublishPoll type="submit" form="community-poll" disabled={!ready}>등록</PublishPoll>
       } />
       <Form id="community-poll" onSubmit={(event) => {
         event.preventDefault();
