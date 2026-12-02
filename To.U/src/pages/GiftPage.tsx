@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { FormFooter } from '../components/FormFooter';
 import { MobileLayout } from '../components/MobileLayout';
+import { PhotoCrop } from '../components/PhotoCrop';
 import { PageHeader } from '../components/PageHeader';
 import type { GiftDraft } from '../mock';
 import { useFriends } from './friends/friendData';
@@ -35,19 +36,38 @@ const Photo = styled.div`
   flex: 0 0 auto;
 
   > img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; border: 1px solid var(--line); }
-  > button {
-    position: absolute;
+  > button { position: absolute; opacity: 0; }
+  > button:hover, > button:focus-visible { opacity: 1; }
+
+  .adjust {
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: rgb(0 0 0 / 20%);
+  }
+  .adjust span {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  .remove {
     top: 3px;
     right: 3px;
     width: 28px;
     height: 28px;
     border-radius: 50%;
     background: #fff;
-    opacity: 0;
     font-size: 20px;
   }
   &:hover > button, &:focus-within > button { opacity: 1; }
-  @media (hover: none) { > button { opacity: 1; background: rgb(255 255 255 / 80%); } }
+  @media (hover: none) {
+    > button { opacity: 1; }
+    .adjust { background: transparent; }
+  }
 `;
 
 const AddPhoto = styled.button`
@@ -120,6 +140,7 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
   const notify = useToast();
   const [busy, setBusy] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);
+  const [cropIndex, setCropIndex] = useState<number | null>(null);
   const friends = useFriends();
   const friendName = editing && draft.friendId === 'tou' ? 'To.U'
     : friends.find(({ id, removed }) => id === draft.friendId && (editing || !removed))?.name;
@@ -155,7 +176,11 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
           {draft.images.map((src, index) => (
             <Photo key={`${index}-${src.slice(0, 32)}`}>
               <img alt={`상품 사진 ${index + 1}`} src={src} />
-              <button type="button" disabled={busy} aria-label={`상품 사진 ${index + 1} 삭제`}
+              <button className="adjust" type="button" disabled={busy} aria-label={`상품 사진 ${index + 1} 조정`}
+                onClick={() => setCropIndex(index)}>
+                <span><img src={asset('profile-pencil.svg')} alt="" /></span>
+              </button>
+              <button className="remove" type="button" disabled={busy} aria-label={`상품 사진 ${index + 1} 삭제`}
                 onClick={() => onChange({ images: draft.images.filter((_, item) => item !== index) })}>×</button>
             </Photo>
           ))}
@@ -200,6 +225,13 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
         </Fields>
         <FormFooter><RegisterButton type="submit" disabled={!canSave}>등록하기</RegisterButton></FormFooter>
       </GiftForm>
+      {cropIndex !== null && draft.images[cropIndex] && (
+        <PhotoCrop source={draft.images[cropIndex]} title="상품 사진 조정" onCancel={() => setCropIndex(null)}
+          onApply={(photo) => {
+            onChange({ images: draft.images.map((image, index) => index === cropIndex ? photo : image) });
+            setCropIndex(null);
+          }} />
+      )}
     </MobileLayout>
   );
 }

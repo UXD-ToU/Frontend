@@ -106,7 +106,7 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
       event.preventDefault();
-      movePaper(event.deltaY * unit);
+      movePaper(-event.deltaY * unit);
     }
     let backgroundTouch: { id: number; x: number; y: number; scrolling: boolean } | null = null;
 
@@ -124,7 +124,7 @@ export function PhotoPrinter({ photos, animate = false }: { photos: ReactNode[];
       const delta = backgroundTouch.y - touch.clientY;
       if (!backgroundTouch.scrolling && (Math.abs(delta) < 6 || Math.abs(delta) < Math.abs(touch.clientX - backgroundTouch.x))) return;
       event.preventDefault();
-      movePaper(delta);
+      movePaper(-delta);
       backgroundTouch.y = touch.clientY;
       backgroundTouch.scrolling = true;
     }
