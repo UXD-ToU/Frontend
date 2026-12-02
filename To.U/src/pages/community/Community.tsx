@@ -23,9 +23,16 @@ function DetailRoute({ posts, update, author, avatar }: {
         liked: !current.liked,
         likes: current.likes + (current.liked ? -1 : 1),
       }))}
-      onComment={(text) => {
+      onComment={(text, parentId) => {
         const comment = { id: crypto.randomUUID(), author, avatar, date: formatDate(new Date()), text };
-        update(post.id, (current) => ({ ...current, comments: [...current.comments, comment] }));
+        update(post.id, (current) => ({
+          ...current,
+          comments: parentId
+            ? current.comments.map((parent) => parent.id === parentId
+              ? { ...parent, replies: [...(parent.replies ?? []), comment] }
+              : parent)
+            : [...current.comments, comment],
+        }));
       }}
       onVote={(choices) => update(post.id, (current) => {
         const poll = current.poll;

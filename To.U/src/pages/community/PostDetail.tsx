@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
-import { commentTotal, communityAsset, communityAvatar, type Poll, type Post } from './data';
+import { commentTotal, communityAsset, communityAvatar, type CommentEntry, type Poll, type Post } from './data';
 
 const Author = styled.div`
   display: flex;
@@ -115,15 +115,18 @@ const Comments = styled.ul`
   gap: 16px;
   margin: 15px 0 20px;
 
-  li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 8px; }
+  li > article { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 8px; }
+  ul { display: grid; gap: 12px; margin: 12px 0 0 39px; }
   img { width: 31px; height: 31px; border-radius: 50%; border: 1px solid var(--avatar-pink); object-fit: cover; background: var(--gray); }
   strong, p { font-size: 14px; font-weight: 500; }
-  small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+  footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px; color: #757575; font-size: 12px; }
+  time { color: var(--muted); }
+  button { text-align: left; }
+  button[aria-pressed=true] { color: #b13259; }
   p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
 
 const CommentForm = styled.form`
-  display: flex;
   position: fixed;
   z-index: 2;
   inset-inline: 0;
@@ -135,6 +138,8 @@ const CommentForm = styled.form`
   background: #f0f0f0;
 
   [data-keyboard-open] & { bottom: calc(var(--keyboard-inset) + 8px); }
+
+  > div { display: flex; min-height: 40px; }
 
   input {
     flex: 1;
@@ -148,8 +153,21 @@ const CommentForm = styled.form`
   button { display: grid; flex: 0 0 40px; place-items: center; }
 `;
 
-const ComposerSpace = styled.div`
-  min-height: 56px;
+const ReplyTarget = styled.div`
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: #b13259;
+
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { font-size: 12px; color: var(--ink); }
+`;
+
+const ComposerSpace = styled.div<{ $replying: boolean }>`
+  min-height: ${({ $replying }) => $replying ? '96px' : '56px'};
 `;
 
 const More = styled.div`
@@ -201,23 +219,56 @@ function PollWidget({ poll, onVote }: { poll: Poll; onVote: (choices: number[]) 
   );
 }
 
+function CommentView({ item, replying, onReply }: {
+  item: CommentEntry;
+  replying?: boolean;
+  onReply?: () => void;
+}) {
+  return <article>
+    <img src={communityAvatar(item.avatar)} alt="" />
+    <div>
+      <strong>{item.author}</strong>
+      <p>{item.text}</p>
+      <footer>
+        <time>{item.date}</time>
+        {onReply && <button type="button" aria-pressed={replying} onClick={onReply}>답글 쓰기</button>}
+      </footer>
+    </div>
+  </article>;
+}
+
 export function PostDetail({ post, onVote, onLike, onComment }: {
   post: Post;
   onVote: (choices: number[]) => void;
   onLike: () => void;
-  onComment: (text: string) => void;
+  onComment: (text: string, parentId?: string) => void;
 }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [more, setMore] = useState(false);
   const [comment, setComment] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [replyId, setReplyId] = useState<string>();
+  const replyTo = post.comments.find(({ id }) => id === replyId);
+  const message = replyTo ? replyText : comment;
+
+  function writeReply(id?: string) {
+    if (id !== replyId) setReplyText('');
+    setReplyId(id);
+    input.current?.focus({ preventScroll: true });
+  }
   const notify = useToast();
 
   function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!comment.trim()) return;
-    onComment(comment.trim());
-    setComment('');
+    if (!message.trim()) return;
+    onComment(message.trim(), replyTo?.id);
+    if (replyTo) {
+      setReplyId(undefined);
+      setReplyText('');
+    } else {
+      setComment('');
+    }
     input.current?.blur();
   }
 
@@ -251,19 +302,33 @@ export function PostDetail({ post, onVote, onLike, onComment }: {
       {post.poll && <PollWidget poll={post.poll} onVote={onVote} />}
       <Toolbar>
         <button type="button" aria-pressed={post.liked} onClick={onLike}><img src={communityAsset('detail-heart')} alt="" />좋아요</button>
-        <button type="button" onClick={() => input.current?.focus({ preventScroll: true })}><img src={communityAsset('detail-comment')} alt="" />댓글 {commentTotal(post)}</button>
+        <button type="button" onClick={() => writeReply()}><img src={communityAsset('detail-comment')} alt="" />댓글 {commentTotal(post)}</button>
         <button type="button" onClick={() => void share()}><img src={communityAsset('share')} alt="" />공유</button>
       </Toolbar>
       <Comments aria-label="댓글 목록">
         {post.comments.map((item) => (
-          <li key={item.id}><img src={communityAvatar(item.avatar)} alt="" /><div><strong>{item.author}</strong><p>{item.text}</p><small>{item.date}</small></div></li>
+          <li key={item.id}>
+            <CommentView item={item} replying={replyTo?.id === item.id} onReply={() => writeReply(item.id)} />
+            {!!item.replies?.length && <ul aria-label={`${item.author} 님 댓글의 답글`}>
+              {item.replies.map((reply) => <li key={reply.id}><CommentView item={reply} /></li>)}
+            </ul>}
+          </li>
         ))}
       </Comments>
-      <ComposerSpace aria-hidden="true" />
+      <ComposerSpace $replying={!!replyTo} aria-hidden="true" />
       <CommentForm onSubmit={submitComment}>
-        <input ref={input} value={comment} aria-label="댓글 내용" placeholder="댓글을 입력해주세요" enterKeyHint="send"
-          onChange={(event) => setComment(event.target.value)} />
-        <button type="submit" aria-label="댓글 등록" disabled={!comment.trim()}><img src={communityAsset('send')} alt="" /></button>
+        {replyTo && <ReplyTarget>
+          <span aria-live="polite">{replyTo.author} 님에게 답글 쓰는 중</span>
+          <button type="button" aria-label="답글 쓰기 취소" onClick={() => writeReply()}>취소</button>
+        </ReplyTarget>}
+        <div>
+          <input ref={input} value={message} aria-label={replyTo ? '답글 내용' : '댓글 내용'}
+            placeholder={replyTo ? '답글을 입력해주세요' : '댓글을 입력해주세요'} enterKeyHint="send"
+            onChange={(event) => (replyTo ? setReplyText : setComment)(event.target.value)} />
+          <button type="submit" aria-label={replyTo ? '답글 등록' : '댓글 등록'} disabled={!message.trim()}>
+            <img src={communityAsset('send')} alt="" />
+          </button>
+        </div>
       </CommentForm>
     </MobileLayout>
   );
