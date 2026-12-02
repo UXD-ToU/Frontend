@@ -24,7 +24,8 @@ const Avatar = styled.div`
   > img {
     width: 120px;
     height: 120px;
-    border-radius: 50%;
+    border: 1px solid var(--avatar-pink);
+    background: var(--gray);
     object-fit: cover;
   }
 

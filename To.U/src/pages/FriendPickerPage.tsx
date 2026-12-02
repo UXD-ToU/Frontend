@@ -37,7 +37,7 @@ const FriendList = styled.fieldset`
     cursor: pointer;
   }
 
-  img { width: 50px; height: 50px; object-fit: contain; }
+  img { width: 50px; height: 50px; object-fit: cover; border: 1px solid var(--line); background: var(--gray); }
 
   input {
     appearance: none;

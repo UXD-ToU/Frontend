@@ -52,7 +52,7 @@ export function Community({ posts, setPosts, nickname, photo }: {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(newDraft);
   const author = nickname || '경디';
-  const avatar = photo || asset('profile.png');
+  const avatar = photo || asset('home-profile.svg');
 
   function updatePost(id: string, transform: (post: Post) => Post) {
     setPosts((current) => current.map((post) => post.id === id ? transform(post) : post));

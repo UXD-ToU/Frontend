@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
@@ -124,11 +124,21 @@ const Hero = styled.div<{ $swipeable: boolean }>`
   }
 `;
 
-const HeroTrack = styled.div<{ $offset: number }>`
-  transform: translateX(${({ $offset }) => $offset}px);
+const heroGap = 12;
+const settleDuration = 180;
+
+const HeroTrack = styled.div<{ $offset: number; $swipeable: boolean; $settling: boolean }>`
+  display: flex;
+  gap: ${heroGap}px;
+  transform: ${({ $offset, $swipeable }) => $swipeable
+    ? `translateX(calc(-100% - ${heroGap}px + ${$offset}px))`
+    : 'none'};
+
+  > div { flex: 0 0 100%; min-width: 0; }
+  a:focus-visible { outline-offset: -3px; }
 
   @media (prefers-reduced-motion: no-preference) {
-    :not([data-dragging]) > & { transition: transform 150ms ease-out; }
+    transition: ${({ $settling }) => $settling ? `transform ${settleDuration}ms ease-out` : 'none'};
   }
 `;
 
@@ -176,10 +186,21 @@ function HotHero({ posts, slide, onSlide }: {
   const gesture = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [offset, setOffset] = useState(0);
+  const [settling, setSettling] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
   const swipeable = posts.length > 1;
+  const slideIndex = (step: number) => (slide + step + posts.length) % posts.length;
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function resetTrack() {
+    window.clearTimeout(timer.current);
+    setOffset(0);
+    setSettling(false);
+  }
 
   function start(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || settling) return;
     suppressClick.current = false;
     if (swipeable) gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
   }
@@ -199,24 +220,34 @@ function HotHero({ posts, slide, onSlide }: {
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    setOffset(dx);
+    const width = event.currentTarget.clientWidth + heroGap;
+    setOffset(Math.max(-width, Math.min(width, dx)));
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
     const active = gesture.current;
     if (!active || active.id !== event.pointerId) return;
     gesture.current = null;
-    setOffset(0);
+    if (!active.dragging) return;
     const dx = event.clientX - active.x;
-    if (event.type === 'pointerup' && active.dragging && Math.abs(dx) >= 40) {
-      onSlide((slide + (dx < 0 ? 1 : -1) + posts.length) % posts.length);
+    const step = event.type === 'pointerup' && Math.abs(dx) >= 40 ? (dx < 0 ? 1 : -1) : 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      resetTrack();
+      if (step) onSlide(slideIndex(step));
+      return;
     }
+    setSettling(true);
+    setOffset(-step * (event.currentTarget.clientWidth + heroGap));
+    timer.current = window.setTimeout(() => {
+      resetTrack();
+      if (step) onSlide(slideIndex(step));
+    }, settleDuration);
   }
 
   if (!posts.length) return <Status>인기 게시글이 없어요.</Status>;
 
   return <>
-    <Hero $swipeable={swipeable} data-swipeable={swipeable || undefined} data-dragging={!!offset || undefined}
+    <Hero $swipeable={swipeable} data-swipeable={swipeable || undefined} data-dragging={gesture.current?.dragging || undefined}
       onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
       onLostPointerCapture={(event) => {
         if (event.target === event.currentTarget) finish(event);
@@ -226,14 +257,21 @@ function HotHero({ posts, slide, onSlide }: {
       }}
       onDragStart={(event) => event.preventDefault()}
       onClickCapture={(event) => {
-        if (event.detail > 0 && suppressClick.current) event.preventDefault();
+        if (event.detail > 0 && (suppressClick.current || settling)) event.preventDefault();
         suppressClick.current = false;
       }}>
-      <HeroTrack $offset={offset}><PostCard post={posts[slide]} hot /></HeroTrack>
+      <HeroTrack $offset={offset} $swipeable={swipeable} $settling={settling}>
+        {swipeable && <div inert aria-hidden="true"><PostCard post={posts[slideIndex(-1)]} hot /></div>}
+        <div><PostCard post={posts[slide]} hot /></div>
+        {swipeable && <div inert aria-hidden="true"><PostCard post={posts[slideIndex(1)]} hot /></div>}
+      </HeroTrack>
     </Hero>
     <Dots aria-label="인기 게시글">
       {posts.map((post, index) => <button key={post.id} type="button" aria-label={`인기 게시글 ${index + 1}`}
-        aria-pressed={index === slide} onClick={() => onSlide(index)} />)}
+        aria-pressed={index === slide} onClick={() => {
+          resetTrack();
+          onSlide(index);
+        }} />)}
     </Dots>
   </>;
 }

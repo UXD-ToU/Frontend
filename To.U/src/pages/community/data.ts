@@ -46,7 +46,7 @@ export const newDraft = (category: Category = '친구'): PostDraft => ({ categor
 
 const defaults = {
   category: '친구' as Category,
-  avatar: asset('community/author.png'),
+  avatar: asset('home-jeongin.svg'),
   author: '눈송이',
   date: '11/17 11:28',
   liked: false,
@@ -92,7 +92,7 @@ export const initialPosts: Post[] = [
     comments: [{
       id: 'first',
       author: '종강송',
-      avatar: asset('community/commenter.png'),
+      avatar: asset('home-sohee.svg'),
       date: '11/17 13:14',
       text: '나도 리락쿠마 좋아해서 위시에 담아두고 생일 한 달 지나서 받았는데 너무!!!!! 좋았어 ~~~~',
     }],
@@ -111,6 +111,14 @@ export const initialPosts: Post[] = [
 
 export function formatDate(now: Date) {
   return `${now.getMonth() + 1}/${now.getDate()} ${now.toTimeString().slice(0, 5)}`;
+}
+
+// Older locally saved posts still reference the circular bitmap assets.
+export function communityAvatar(source: string) {
+  if (source === asset('community/author.png')) return asset('home-jeongin.svg');
+  if (source === asset('community/commenter.png')) return asset('home-sohee.svg');
+  if (source === asset('profile.png')) return asset('home-profile.svg');
+  return source;
 }
 
 export function commentTotal(post: Post) {

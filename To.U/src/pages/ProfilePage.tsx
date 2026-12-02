@@ -27,7 +27,8 @@ const Avatar = styled.img`
   flex: 0 0 auto;
   width: 75px;
   height: 75px;
-  border-radius: 50%;
+  border: 1px solid var(--avatar-pink);
+  background: var(--gray);
   object-fit: cover;
 `;
 
