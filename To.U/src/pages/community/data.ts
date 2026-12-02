@@ -13,13 +13,15 @@ export type Poll = PollDraft & {
   voted: number[];
 };
 
-export type Comment = {
+export type CommentEntry = {
   id: string;
   author: string;
   avatar: string;
   date: string;
   text: string;
 };
+
+export type Comment = CommentEntry & { replies?: CommentEntry[] };
 
 export type Post = {
   id: string;
@@ -122,5 +124,5 @@ export function communityAvatar(source: string) {
 }
 
 export function commentTotal(post: Post) {
-  return post.comments.length;
+  return post.comments.reduce((total, comment) => total + 1 + (comment.replies?.length ?? 0), 0);
 }
