@@ -8,16 +8,9 @@ export function useFriends() {
   return useContext(FriendsContext);
 }
 
-const avatarNames: Record<string, string> = {
-  sohee: 'friend-sohee',
-  jeongin: 'friend-jeongin',
-  yujin: 'yujin',
-  eunsu: 'eunsu',
-  jimin: 'friend-jimin',
-};
+const ribbonAvatars = new Set(['sohee', 'jeongin', 'yujin', 'eunsu', 'jimin']);
 
-export function friendAvatar(friend: Pick<Friend, 'id' | 'photo'>, large = false) {
-  if (friend.photo) return friend.photo;
-  if (large && friend.id === 'jeongin') return asset('friend-jeongin-large.png');
-  return asset(`${avatarNames[friend.id] || 'profile-placeholder'}.png`);
+export function friendAvatar({ id, photo }: Pick<Friend, 'id' | 'photo'>) {
+  if (photo) return photo;
+  return asset(ribbonAvatars.has(id) ? `home-${id}.svg` : 'profile-placeholder.png');
 }
