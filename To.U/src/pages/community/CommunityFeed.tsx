@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useToast } from '../../components/Feedback';
@@ -19,20 +19,22 @@ const Header = styled.header`
   button > img + img { position: absolute; top: 6px; right: 0; }
 `;
 
-const Filters = styled.div`
+const Filters = styled.div<{ $board: boolean }>`
   display: flex;
   gap: 8px;
-  margin: 26px 0 20px;
+  margin: 26px 0 ${({ $board }) => $board ? 0 : '20px'};
 
   button {
-    padding: 4px 8px;
+    padding: 0 8px;
+    line-height: 23px;
+    letter-spacing: -.03em;
     border-radius: 99px;
     background: #fff2fa;
     color: #757575;
     font-size: 12px;
     font-weight: 500;
   }
-  button[aria-pressed=true] { background: var(--pink); color: var(--ink); }
+  button[aria-pressed=true] { background: var(--pink); color: var(--ink); font-weight: 600; }
 `;
 
 const Section = styled.section`
@@ -89,6 +91,47 @@ const List = styled.div`
   gap: 24px;
 `;
 
+const BoardList = styled.div`
+  > a {
+    padding: 24px 0;
+    min-height: 154px;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  > a:first-child { min-height: 141px; padding-bottom: 12px; }
+  > a + a { border-top: 1px solid var(--line); }
+  > a small { margin-bottom: 6px; letter-spacing: -.03em; }
+  > a h3 { line-height: 1.4; letter-spacing: -.03em; }
+  > a p {
+    margin-top: 2px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  ${Option} { background: #f3f3f3; }
+`;
+
+const Hero = styled.div<{ $swipeable: boolean }>`
+  overflow: hidden;
+  border-radius: 16px;
+  touch-action: ${({ $swipeable }) => $swipeable ? 'pan-y' : 'auto'};
+  &[data-swipeable] {
+    user-select: none;
+    a { cursor: grab; }
+    &[data-dragging] a { cursor: grabbing; }
+  }
+`;
+
+const HeroTrack = styled.div<{ $offset: number }>`
+  transform: translateX(${({ $offset }) => $offset}px);
+
+  @media (prefers-reduced-motion: no-preference) {
+    :not([data-dragging]) > & { transition: transform 150ms ease-out; }
+  }
+`;
+
 const Dots = styled.div`
   display: flex;
   justify-content: center;
@@ -125,6 +168,76 @@ function PostCard({ post, hot = false }: { post: Post; hot?: boolean }) {
   );
 }
 
+function HotHero({ posts, slide, onSlide }: {
+  posts: Post[];
+  slide: number;
+  onSlide: (index: number) => void;
+}) {
+  const gesture = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [offset, setOffset] = useState(0);
+  const swipeable = posts.length > 1;
+
+  function start(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    if (swipeable) gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+  }
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    const dx = event.clientX - active.x;
+    if (!active.dragging) {
+      const dy = Math.abs(event.clientY - active.y);
+      if (dy >= 8 && dy > Math.abs(dx)) {
+        gesture.current = null;
+        return;
+      }
+      if (Math.abs(dx) < 8) return;
+      active.dragging = true;
+      suppressClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    setOffset(dx);
+  }
+
+  function finish(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    gesture.current = null;
+    setOffset(0);
+    const dx = event.clientX - active.x;
+    if (event.type === 'pointerup' && active.dragging && Math.abs(dx) >= 40) {
+      onSlide((slide + (dx < 0 ? 1 : -1) + posts.length) % posts.length);
+    }
+  }
+
+  if (!posts.length) return <Status>인기 게시글이 없어요.</Status>;
+
+  return <>
+    <Hero $swipeable={swipeable} data-swipeable={swipeable || undefined} data-dragging={!!offset || undefined}
+      onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
+      onLostPointerCapture={(event) => {
+        if (event.target === event.currentTarget) finish(event);
+      }}
+      onPointerLeave={(event) => {
+        if (!gesture.current?.dragging) finish(event);
+      }}
+      onDragStart={(event) => event.preventDefault()}
+      onClickCapture={(event) => {
+        if (event.detail > 0 && suppressClick.current) event.preventDefault();
+        suppressClick.current = false;
+      }}>
+      <HeroTrack $offset={offset}><PostCard post={posts[slide]} hot /></HeroTrack>
+    </Hero>
+    <Dots aria-label="인기 게시글">
+      {posts.map((post, index) => <button key={post.id} type="button" aria-label={`인기 게시글 ${index + 1}`}
+        aria-pressed={index === slide} onClick={() => onSlide(index)} />)}
+    </Dots>
+  </>;
+}
+
 export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 'hot' | 'latest'; onNew: (category: Category) => void }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Category | '전체'>('전체');
@@ -133,7 +246,7 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
   const filtered = posts.filter((post) => filter === '전체' || post.category === filter);
   const hot = filtered.filter((post) => post.hot);
   const latest = filtered.filter((post) => post.id !== 'school');
-  const hotPost = hot[slide % hot.length];
+
   const title = board === 'hot' ? 'HOT 게시판' : '최신 게시판';
 
   return (
@@ -146,27 +259,19 @@ export function CommunityFeed({ posts, board, onNew }: { posts: Post[]; board?: 
           </button>
         </Header>
       )}
-      <Filters aria-label="게시글 분류">
+      <Filters $board={Boolean(board)} aria-label="게시글 분류">
         {(['전체', '친구', '연인'] as const).map((category) => (
           <button type="button" key={category} aria-pressed={filter === category}
             onClick={() => { setFilter(category); setSlide(0); }}>{category}</button>
         ))}
       </Filters>
       {board ? (
-        <List>{(board === 'hot' ? hot : latest).map((post) => <PostCard key={post.id} post={post} hot={board === 'hot'} />)}</List>
+        <BoardList>{(board === 'hot' ? hot : latest).map((post) => <PostCard key={post.id} post={post} hot={board === 'hot'} />)}</BoardList>
       ) : (
         <>
           <Section>
             <SectionTitle><Link to="/community/hot">HOT 게시판<img src={asset('next.svg')} alt="" /></Link></SectionTitle>
-            {hotPost ? (
-              <>
-                <PostCard post={hotPost} hot />
-                <Dots aria-label="인기 게시글">
-                  {hot.map((post, index) => <button key={post.id} type="button" aria-label={`인기 게시글 ${index + 1}`}
-                    aria-pressed={index === slide} onClick={() => setSlide(index)} />)}
-                </Dots>
-              </>
-            ) : <Status>인기 게시글이 없어요.</Status>}
+            <HotHero key={filter} posts={hot} slide={hot.length ? slide % hot.length : 0} onSlide={setSlide} />
           </Section>
           <Section>
             <SectionTitle><Link to="/community/latest">최신 게시판<img src={asset('next.svg')} alt="" /></Link></SectionTitle>
