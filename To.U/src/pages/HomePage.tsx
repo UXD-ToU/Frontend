@@ -15,7 +15,7 @@ const HomeHeader = styled.header`
   justify-content: space-between;
 
   h1 img { width: 49px; height: 35px; }
-  a img { width: 40px; height: 40px; border: 1px solid var(--line); object-fit: cover; }
+  a img { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
 `;
 
 const Register = styled.section`
@@ -121,7 +121,7 @@ const Birthdays = styled.ul`
 
   a { display: block; }
   li { text-align: center; font-size: 12px; line-height: 1.4; }
-  img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--avatar-pink); background: var(--gray); margin-bottom: 8px; }
+  img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1px solid var(--avatar-pink); background: var(--gray); margin-bottom: 8px; }
   b { display: block; font-weight: 600; }
   span { color: var(--muted); }
 `;
