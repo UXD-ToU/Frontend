@@ -27,11 +27,12 @@ export type GiftDraft = {
   price: string;
   brand: string;
   memo: string;
+  gifted?: boolean;
   images: string[];
   sourceUrl: string;
 };
 
 export const emptyDraft: GiftDraft = {
-  name: '', friendId: '', price: '', brand: '', memo: '', images: [], sourceUrl: '',
+  name: '', friendId: '', price: '', brand: '', memo: '', gifted: false, images: [], sourceUrl: '',
 };
 

@@ -159,12 +159,51 @@ function priceText(price: string) {
   return `${Number(price).toLocaleString('ko-KR')}원`;
 }
 
+const PhotoFrame = styled.div`
+  position: relative;
+  container-type: inline-size;
+`;
+
+const GiftedOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7cqw;
+  padding: 4px;
+  background: rgb(0 0 0 / 32%);
+  color: white;
+  font-size: clamp(10px, 7.6cqw, 18px);
+  font-weight: 600;
+  letter-spacing: -.03em;
+  text-align: center;
+  text-shadow: 0 0 4px rgb(0 0 0 / 25%);
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 35cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: white url('${asset('analysis-gift.png')}') center / contain no-repeat;
+  }
+`;
+
+const giftedLabel = '이미 선물한 제품이에요';
+
 function GiftPhoto({ gift }: { gift: WishlistGift }) {
   const [failedSource, setFailedSource] = useState<string>();
   const source = gift.images[0];
-  return source && source !== failedSource
-    ? <img src={source} alt="" onError={() => setFailedSource(source)} />
-    : <span className="photo-placeholder" aria-label="사진 없음" role="img" />;
+  return (
+    <PhotoFrame>
+      {source && source !== failedSource
+        ? <img src={source} alt="" onError={() => setFailedSource(source)} />
+        : <span className="photo-placeholder" aria-label="사진 없음" role="img" />}
+      {gift.gifted && <GiftedOverlay>{giftedLabel}</GiftedOverlay>}
+    </PhotoFrame>
+  );
 }
 
 export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
@@ -225,7 +264,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
         </Grid>
       ) : (
         <PhotoPrinter key={recipient.id} animate photos={[...collection].reverse().map((gift) => (
-          <Link key={gift.id} to={detailLink(gift)} state={state} aria-label={gift.name}><GiftPhoto gift={gift} /></Link>
+          <Link key={gift.id} to={detailLink(gift)} state={state} aria-label={gift.gifted ? `${gift.name}, ${giftedLabel}` : gift.name}><GiftPhoto gift={gift} /></Link>
         ))} />
       )}
       {collection.length >= 2 && <FloatingAction to={`/tournaments/new/${recipient.id}`} state={{ fromHome, grid }}>

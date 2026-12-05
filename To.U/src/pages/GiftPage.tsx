@@ -114,6 +114,40 @@ const FriendButton = styled.button<{ $selected: boolean }>`
   color: ${({ $selected }) => $selected ? 'var(--ink)' : 'var(--muted)'};
 `;
 
+const GiftedToggle = styled.label`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  cursor: pointer;
+
+  input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    border: 2px solid var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  input:checked { background: var(--accent); }
+  input:checked::after {
+    content: '';
+    width: 10px;
+    height: 6px;
+    border: solid white;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+`;
+
 const Memo = styled.textarea`
   display: block;
   width: 100%;
@@ -227,6 +261,11 @@ export function GiftPage({ draft, onChange, onSave, returnTo, friendPickerPath =
             <label htmlFor="gift-memo">메모</label>
             <Memo id="gift-memo" value={draft.memo} onChange={(event) => onChange({ memo: event.target.value })} />
           </Field>
+          <GiftedToggle>
+            선물한 상품이에요
+            <input type="checkbox" role="switch" checked={draft.gifted === true}
+              onChange={(event) => onChange({ gifted: event.currentTarget.checked })} />
+          </GiftedToggle>
         </Fields>
         <FormFooter><RegisterButton type="submit" disabled={!canSave}>등록하기</RegisterButton></FormFooter>
       </GiftForm>
