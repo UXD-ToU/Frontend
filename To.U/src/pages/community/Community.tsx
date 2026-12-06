@@ -1,72 +1,29 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { asset } from '../../styles';
+import { useToast } from '../../components/Feedback';
+import { MobileLayout } from '../../components/MobileLayout';
 import { CommunityComposer, PollEditor } from './CommunityComposer';
 import { CommunityFeed } from './CommunityFeed';
-import { formatDate, newDraft, postPath, type Category, type PollDraft, type Post, type PostDraft } from './data';
+import { newDraft, postPath, type Category, type Post, type PostDraft } from './data';
 import { PostDetail } from './PostDetail';
+import { addComment, createPost, deletePost, editPost, getPosts, likePost, votePost } from './api';
 
-// Published posts have local UUIDs. Seed posts use fixed IDs.
-function isOwnPost(post: Post) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(post.id);
-}
+type Run = (action: () => Promise<unknown>, after?: () => void) => Promise<boolean>;
 
-function createPoll(draft?: PollDraft): Post['poll'] {
-  return draft && { ...draft, counts: draft.choices.map(() => 0), participants: 0, voted: [] };
-}
-
-function DetailRoute({ posts, update, remove, author, avatar }: {
-  posts: Post[];
-  update: (id: string, transform: (post: Post) => Post) => void;
-  remove: (id: string) => void;
-  author: string;
-  avatar: string;
-}) {
+function DetailRoute({ posts, run }: { posts: Post[]; run: Run }) {
   const { postId } = useParams();
   const navigate = useNavigate();
-  const post = posts.find(({ id }) => id === postId);
+  const post = posts.find(p => p.id === postId);
   if (!post) return <Navigate to="/community" replace />;
-
-  return (
-    <PostDetail key={post.id} post={post}
-      onEdit={isOwnPost(post) ? () => navigate(postPath(post.id) + '/edit') : undefined}
-      onDelete={isOwnPost(post) ? () => {
-        remove(post.id);
-        navigate('/community', { replace: true });
-      } : undefined}
-      onLike={() => update(post.id, (current) => ({
-        ...current,
-        liked: !current.liked,
-        likes: current.likes + (current.liked ? -1 : 1),
-      }))}
-      onComment={(text, parentId) => {
-        const comment = { id: crypto.randomUUID(), author, avatar, date: formatDate(new Date()), text };
-        update(post.id, (current) => ({
-          ...current,
-          comments: parentId
-            ? current.comments.map((parent) => parent.id === parentId
-              ? { ...parent, replies: [...(parent.replies ?? []), comment] }
-              : parent)
-            : [...current.comments, comment],
-        }));
-      }}
-      onVote={(choices) => update(post.id, (current) => {
-        const poll = current.poll;
-        if (!poll || poll.voted.length || !choices.length) return current;
-        return {
-          ...current,
-          poll: {
-            ...poll,
-            voted: choices,
-            counts: poll.counts.map((count, index) => count + Number(choices.includes(index))),
-            participants: poll.participants + 1,
-          },
-        };
-      })} />
-  );
+  return <PostDetail key={post.id} post={post}
+    onEdit={post.own ? () => navigate(postPath(post.id) + '/edit') : undefined}
+    onDelete={post.own ? () => { void run(() => deletePost(post.id), () => navigate('/community', { replace: true })); } : undefined}
+    onLike={() => { void run(() => likePost(post.id, !post.liked)); }}
+    onComment={(text, parentId) => run(() => addComment(post.id, text, parentId))}
+    onVote={(choices) => { void run(() => votePost(post.id, choices)); }} />;
 }
 
-function EditPost({ post, onSave }: { post: Post; onSave: (draft: PostDraft) => void }) {
+function EditPost({ post, run, busy }: { post: Post; run: Run; busy: boolean }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<PostDraft>(() => ({
     category: post.category, title: post.title, body: post.body, photos: post.photos,
@@ -75,104 +32,84 @@ function EditPost({ post, onSave }: { post: Post; onSave: (draft: PostDraft) => 
   const path = postPath(post.id);
   const editPath = path + '/edit';
   const goBack = () => navigate(path, { replace: true });
-
   return <Routes>
-    <Route index element={<CommunityComposer editing draft={draft} setDraft={setDraft}
-      pollPath={editPath + '/poll'} onClose={goBack} onPublish={() => {
-        onSave(draft);
-        goBack();
-      }} />} />
+    <Route index element={<CommunityComposer editing draft={draft} setDraft={setDraft} submitting={busy}
+      pollPath={editPath + '/poll'} onClose={goBack} onPublish={() => { void run(() => editPost(post.id, draft), goBack); }} />} />
     <Route path="poll" element={<PollEditor initial={draft.poll} onClose={() => navigate(editPath, { replace: true })}
-      onSave={(poll) => {
-        setDraft((current) => ({ ...current, poll }));
-        navigate(editPath, { replace: true });
-      }} />} />
+      onSave={(poll) => { setDraft(current => ({ ...current, poll })); navigate(editPath, { replace: true }); }} />} />
     <Route path="*" element={<Navigate to={editPath} replace />} />
   </Routes>;
 }
-
-function EditPostRoute({ posts, update }: {
-  posts: Post[];
-  update: (id: string, transform: (post: Post) => Post) => void;
-}) {
+function EditPostRoute({ posts, run, busy }: { posts: Post[]; run: Run; busy: boolean }) {
   const { postId } = useParams();
-  const post = posts.find(({ id }) => id === postId);
+  const post = posts.find(p => p.id === postId);
   if (!post) return <Navigate to="/community" replace />;
-  if (!isOwnPost(post)) return <Navigate to={postPath(post.id)} replace />;
-
-  return <EditPost key={post.id} post={post} onSave={(draft) => update(post.id, (current) => {
-    const pollUnchanged = current.poll && draft.poll && current.poll.multiple === draft.poll.multiple
-      && current.poll.choices.length === draft.poll.choices.length
-      && current.poll.choices.every((choice, index) => draft.poll?.choices[index] === choice);
-    return {
-      ...current, ...draft, title: draft.title.trim(), body: draft.body.trim(),
-      poll: pollUnchanged ? current.poll : createPoll(draft.poll),
-    };
-  })} />;
+  if (!post.own) return <Navigate to={postPath(post.id)} replace />;
+  return <EditPost key={post.id} post={post} run={run} busy={busy} />;
 }
 
-export function Community({ posts, setPosts, nickname, photo }: {
-  posts: Post[];
-  setPosts: Dispatch<SetStateAction<Post[]>>;
-  nickname: string;
-  photo: string;
-}) {
+export function Community() {
   const navigate = useNavigate();
+  const notify = useToast();
   const [draft, setDraft] = useState(newDraft);
-  const author = nickname || '경디';
-  const avatar = photo || asset('home-profile.svg');
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+  const version = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++version.current;
+    const rows = await getPosts();
+    if (current === version.current) { setPosts(rows); setFailed(false); }
+  }, []);
+  const reload = useCallback(() => { void refresh().catch(() => setFailed(true)); }, [refresh]);
+  useEffect(() => {
+    reload();
+    const tick = () => { if (!locked.current && document.visibilityState === 'visible') reload(); };
+    const timer = window.setInterval(tick, 15000);
+    window.addEventListener('focus', tick);
+    return () => { ++version.current; window.clearInterval(timer); window.removeEventListener('focus', tick); };
+  }, [reload]);
 
-  function updatePost(id: string, transform: (post: Post) => Post) {
-    setPosts((current) => current.map((post) => post.id === id ? transform(post) : post));
-  }
+  const run: Run = async (action, after) => {
+    if (locked.current) return false;
+    locked.current = true;
+    setBusy(true);
+    ++version.current;
+    try {
+      await action();
+      try { await refresh(); } catch { setFailed(true); notify('저장은 완료했지만 목록을 갱신하지 못했어요. 다시 불러와 주세요.', 'alert'); }
+      after?.();
+      return true;
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '요청에 실패했어요.', 'alert');
+      return false;
+    } finally { locked.current = false; setBusy(false); }
+  };
 
-  function beginPost(category: Category) {
-    setDraft(newDraft(category));
-  }
-
-  function closeComposer() {
-    setDraft(newDraft());
-    navigate('/community', { replace: true });
-  }
-
+  function beginPost(category: Category) { setDraft(newDraft(category)); }
+  function closeComposer() { setDraft(newDraft()); navigate('/community', { replace: true }); }
   function publish() {
-    const id = crypto.randomUUID();
-    const post: Post = {
-      ...draft,
-      id,
-      title: draft.title.trim(),
-      body: draft.body.trim(),
-      author,
-      avatar,
-      date: formatDate(new Date()),
-      age: '방금',
-      likes: 0,
-      liked: false,
-      comments: [],
-      poll: createPoll(draft.poll),
-    };
-    setPosts((current) => [post, ...current]);
-    setDraft(newDraft());
-    navigate(postPath(id), { replace: true });
+    let id = '';
+    void run(async () => { id = (await createPost(draft)).id; }, () => {
+      setDraft(newDraft()); navigate(postPath(id), { replace: true });
+    });
   }
 
-  return (
+  if (!posts) return <MobileLayout showNav><p role="status">{failed ? '게시글을 불러오지 못했어요.' : '게시글을 불러오는 중이에요.'}</p>
+    {failed && <button type="button" onClick={reload}>다시 시도</button>}</MobileLayout>;
+  return <>
+    {failed && <p role="status">목록을 갱신하지 못했어요. <button type="button" onClick={reload}>다시 시도</button></p>}
     <Routes>
       <Route index element={<CommunityFeed posts={posts} onNew={beginPost} />} />
       <Route path="hot" element={<CommunityFeed posts={posts} board="hot" onNew={beginPost} />} />
       <Route path="latest" element={<CommunityFeed posts={posts} board="latest" onNew={beginPost} />} />
-      <Route path="posts/:postId" element={<DetailRoute posts={posts} update={updatePost} author={author} avatar={avatar}
-        remove={(id) => setPosts((current) => current.filter((post) => post.id !== id || !isOwnPost(post)))} />} />
-      <Route path="posts/:postId/edit/*" element={<EditPostRoute posts={posts} update={updatePost} />} />
-      <Route path="new" element={
-        <CommunityComposer draft={draft} setDraft={setDraft} onClose={closeComposer} onPublish={publish} />
-      } />
+      <Route path="posts/:postId" element={<DetailRoute posts={posts} run={run} />} />
+      <Route path="posts/:postId/edit/*" element={<EditPostRoute posts={posts} run={run} busy={busy} />} />
+      <Route path="new" element={<CommunityComposer draft={draft} setDraft={setDraft} submitting={busy} onClose={closeComposer} onPublish={publish} />} />
       <Route path="new/poll" element={<PollEditor initial={draft.poll} onClose={() => navigate('/community/new', { replace: true })}
-        onSave={(poll) => {
-          setDraft((current) => ({ ...current, poll }));
-          navigate('/community/new', { replace: true });
-        }} />} />
+        onSave={(poll) => { setDraft(current => ({ ...current, poll })); navigate('/community/new', { replace: true }); }} />} />
       <Route path="*" element={<Navigate to="/community" replace />} />
     </Routes>
-  );
+  </>;
 }

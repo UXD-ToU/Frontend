@@ -128,19 +128,20 @@ const Switch = styled.input`
   &:checked { justify-content: flex-end; background: #ffb1c6; }
 `;
 
-export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPath = '/community/new/poll', editing = false }: {
+export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPath = '/community/new/poll', editing = false, submitting = false }: {
   draft: PostDraft;
   setDraft: Dispatch<SetStateAction<PostDraft>>;
   onClose: () => void;
   onPublish: () => void;
   pollPath?: string;
   editing?: boolean;
+  submitting?: boolean;
 }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const notify = useToast();
-  const ready = Boolean(draft.title.trim() && draft.body.trim()) && !busy;
+  const ready = Boolean(draft.title.trim() && draft.body.trim()) && !busy && !submitting;
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -173,7 +174,7 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPat
           onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
         <Attachments>
           {draft.photos.map((photo, index) => (
-            <button key={index} type="button" disabled={busy} aria-label={`첨부 사진 ${index + 1} 삭제`}
+            <button key={index} type="button" disabled={busy || submitting} aria-label={`첨부 사진 ${index + 1} 삭제`}
               onClick={() => setDraft({ ...draft, photos: draft.photos.filter((_, position) => position !== index) })}>
               <img src={photo} alt="" /><span aria-hidden="true">×</span>
             </button>
@@ -186,7 +187,7 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPat
         }} />
         <ComposerFooter>
           <Tools>
-            <button type="button" aria-label="사진 첨부" disabled={busy || draft.photos.length >= 5}
+            <button type="button" aria-label="사진 첨부" disabled={busy || submitting || draft.photos.length >= 5}
               onClick={() => input.current?.click()}><img src={communityAsset('photo')} alt="" /></button>
             <button type="button" aria-label={draft.poll ? '투표 수정' : '투표 만들기'} disabled={busy}
               onClick={() => navigate(pollPath)}><img src={communityAsset('poll-icon')} alt="" /></button>
@@ -205,7 +206,7 @@ export function PollEditor({ initial, onSave, onClose }: {
   const [options, setOptions] = useState(initial?.choices ?? ['', '']);
   const [multiple, setMultiple] = useState(initial?.multiple ?? true);
   const choices = options.map((choice) => choice.trim()).filter(Boolean);
-  const ready = choices.length >= 2 && new Set(choices).size === choices.length;
+  const ready = choices.length >= 2 && choices.length <= 10 && choices.every(choice => choice.length <= 200) && new Set(choices).size === choices.length;
 
   return (
     <MobileLayout>
@@ -223,7 +224,7 @@ export function PollEditor({ initial, onSave, onClose }: {
                 current.map((option, position) => position === index ? event.target.value : option))} />
           ))}
         </Options>
-        <Add type="button" onClick={() => setOptions((current) => [...current, ''])}>+ 선택지 추가</Add>
+        <Add type="button" disabled={options.length >= 10} onClick={() => setOptions((current) => [...current, ''])}>+ 선택지 추가</Add>
         <PollFooter>
           <Multiple>
             복수 선택 허용

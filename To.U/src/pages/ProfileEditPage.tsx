@@ -63,7 +63,7 @@ const Field = styled.div`
 export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   profile: Profile;
   fromCommunity?: boolean;
-  onSave: (profile: Profile) => void;
+  onSave: (profile: Profile) => Promise<void>;
 }) {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -71,7 +71,11 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   const notify = useToast();
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [photoToCrop, setPhotoToCrop] = useState('');
-  const close = () => navigate(fromCommunity ? '/' : '/profile', { replace: true });
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const close = () => {
+    if (!savingRef.current) navigate(fromCommunity ? '/' : '/profile', { replace: true });
+  };
   useEffect(() => {
     if (fromCommunity) notify('커뮤니티에서 사용할 닉네임과 기본 프로필 정보를 입력해 주세요.');
   }, [fromCommunity, notify]);
@@ -89,16 +93,26 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (savingRef.current) return;
     const name = draft.name.trim();
     const nickname = draft.nickname.trim();
     if (!name || !nickname || !draft.birthday) {
       notify('이름, 커뮤니티 닉네임과 생일을 입력해 주세요.', 'alert');
       return;
     }
-    onSave({ ...draft, name, nickname });
-    navigate(fromCommunity ? '/community' : '/profile', { replace: true });
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSave({ ...draft, name, nickname });
+      navigate(fromCommunity ? '/community' : '/profile', { replace: true });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '프로필을 저장하지 못했어요.', 'alert');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -107,7 +121,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
       <Form onSubmit={save}>
         <Avatar>
           <img alt="프로필 사진" src={draft.photo || asset('profile-placeholder.png')} />
-          <button type="button" disabled={loadingPhoto} aria-label="프로필 사진 변경"
+          <button type="button" disabled={loadingPhoto || saving} aria-label="프로필 사진 변경"
             onClick={() => fileInput.current?.click()}>
             <img alt="" src={asset('profile-pencil.svg')} />
           </button>
@@ -119,12 +133,12 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
         <Fields>
           <Field>
             <label htmlFor="profile-name">이름 <span aria-hidden="true">*</span></label>
-            <FieldLine id="profile-name" required autoComplete="name" placeholder="이름을 입력해 주세요"
+            <FieldLine id="profile-name" maxLength={100} required autoComplete="name" placeholder="이름을 입력해 주세요"
               value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </Field>
           <Field>
             <label htmlFor="profile-nickname">커뮤니티 닉네임 <span aria-hidden="true">*</span></label>
-            <FieldLine id="profile-nickname" required autoComplete="nickname" placeholder="닉네임을 입력해 주세요"
+            <FieldLine id="profile-nickname" maxLength={30} required autoComplete="nickname" placeholder="닉네임을 입력해 주세요"
               value={draft.nickname} onChange={(event) => setDraft({ ...draft, nickname: event.target.value })} />
           </Field>
           <Field>
@@ -133,7 +147,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
               onChange={(birthday) => setDraft({ ...draft, birthday })} />
           </Field>
         </Fields>
-        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
+        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto || saving}>저장하기</PrimaryButton></FormFooter>
       </Form>
       {photoToCrop && <PhotoCrop title="프로필 사진 조정" source={photoToCrop} onCancel={() => setPhotoToCrop('')}
         onApply={(photo) => {
