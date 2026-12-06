@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '../../components/Feedback';
+import { CommunityLoading } from '../../components/CommunityLoading';
 import { MobileLayout } from '../../components/MobileLayout';
 import { CommunityComposer, PollEditor } from './CommunityComposer';
 import { CommunityFeed } from './CommunityFeed';
@@ -8,7 +9,7 @@ import { newDraft, postPath, type Category, type Post, type PostDraft } from './
 import { PostDetail } from './PostDetail';
 import { addComment, createPost, deletePost, editPost, getPosts, likePost, votePost } from './api';
 
-type Run = (action: () => Promise<unknown>, after?: () => void) => Promise<boolean>;
+type Run = (message: string, action: () => Promise<unknown>, after?: () => void) => Promise<boolean>;
 
 function DetailRoute({ posts, run }: { posts: Post[]; run: Run }) {
   const { postId } = useParams();
@@ -17,10 +18,10 @@ function DetailRoute({ posts, run }: { posts: Post[]; run: Run }) {
   if (!post) return <Navigate to="/community" replace />;
   return <PostDetail key={post.id} post={post}
     onEdit={post.own ? () => navigate(postPath(post.id) + '/edit') : undefined}
-    onDelete={post.own ? () => { void run(() => deletePost(post.id), () => navigate('/community', { replace: true })); } : undefined}
-    onLike={() => { void run(() => likePost(post.id, !post.liked)); }}
-    onComment={(text, parentId) => run(() => addComment(post.id, text, parentId))}
-    onVote={(choices) => { void run(() => votePost(post.id, choices)); }} />;
+    onDelete={post.own ? () => { void run('게시글을 삭제하는 중이에요.', () => deletePost(post.id), () => navigate('/community', { replace: true })); } : undefined}
+    onLike={() => { void run('좋아요를 반영하는 중이에요.', () => likePost(post.id, !post.liked)); }}
+    onComment={(text, parentId) => run(parentId ? '답글을 등록하는 중이에요.' : '댓글을 등록하는 중이에요.', () => addComment(post.id, text, parentId))}
+    onVote={(choices) => { void run('투표를 반영하는 중이에요.', () => votePost(post.id, choices)); }} />;
 }
 
 function EditPost({ post, run, busy }: { post: Post; run: Run; busy: boolean }) {
@@ -34,7 +35,7 @@ function EditPost({ post, run, busy }: { post: Post; run: Run; busy: boolean }) 
   const goBack = () => navigate(path, { replace: true });
   return <Routes>
     <Route index element={<CommunityComposer editing draft={draft} setDraft={setDraft} submitting={busy}
-      pollPath={editPath + '/poll'} onClose={goBack} onPublish={() => { void run(() => editPost(post.id, draft), goBack); }} />} />
+      pollPath={editPath + '/poll'} onClose={goBack} onPublish={() => { void run('게시글을 수정하는 중이에요.', () => editPost(post.id, draft), goBack); }} />} />
     <Route path="poll" element={<PollEditor initial={draft.poll} onClose={() => navigate(editPath, { replace: true })}
       onSave={(poll) => { setDraft(current => ({ ...current, poll })); navigate(editPath, { replace: true }); }} />} />
     <Route path="*" element={<Navigate to={editPath} replace />} />
@@ -54,7 +55,8 @@ export function Community() {
   const [draft, setDraft] = useState(newDraft);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
+  const busy = loadingMessage !== null;
   const locked = useRef(false);
   const version = useRef(0);
   const refresh = useCallback(async () => {
@@ -71,10 +73,10 @@ export function Community() {
     return () => { ++version.current; window.clearInterval(timer); window.removeEventListener('focus', tick); };
   }, [reload]);
 
-  const run: Run = async (action, after) => {
+  const run: Run = async (message, action, after) => {
     if (locked.current) return false;
     locked.current = true;
-    setBusy(true);
+    setLoadingMessage(message);
     ++version.current;
     try {
       await action();
@@ -84,22 +86,23 @@ export function Community() {
     } catch (error) {
       notify(error instanceof Error ? error.message : '요청에 실패했어요.', 'alert');
       return false;
-    } finally { locked.current = false; setBusy(false); }
+    } finally { locked.current = false; setLoadingMessage(null); }
   };
 
   function beginPost(category: Category) { setDraft(newDraft(category)); }
   function closeComposer() { setDraft(newDraft()); navigate('/community', { replace: true }); }
   function publish() {
     let id = '';
-    void run(async () => { id = (await createPost(draft)).id; }, () => {
+    void run('게시글을 등록하는 중이에요.', async () => { id = (await createPost(draft)).id; }, () => {
       setDraft(newDraft()); navigate(postPath(id), { replace: true });
     });
   }
 
-  if (!posts) return <MobileLayout showNav><p role="status">{failed ? '게시글을 불러오지 못했어요.' : '게시글을 불러오는 중이에요.'}</p>
+  if (!posts) return <MobileLayout showNav>{failed ? <p role="status">게시글을 불러오지 못했어요.</p> : <CommunityLoading message="게시글을 불러오는 중이에요." />}
     {failed && <button type="button" onClick={reload}>다시 시도</button>}</MobileLayout>;
   return <>
     {failed && <p role="status">목록을 갱신하지 못했어요. <button type="button" onClick={reload}>다시 시도</button></p>}
+    <div inert={busy} style={{ visibility: busy ? 'hidden' : undefined }}>
     <Routes>
       <Route index element={<CommunityFeed posts={posts} onNew={beginPost} />} />
       <Route path="hot" element={<CommunityFeed posts={posts} board="hot" onNew={beginPost} />} />
@@ -111,5 +114,7 @@ export function Community() {
         onSave={(poll) => { setDraft(current => ({ ...current, poll })); navigate('/community/new', { replace: true }); }} />} />
       <Route path="*" element={<Navigate to="/community" replace />} />
     </Routes>
+    </div>
+    {loadingMessage && <CommunityLoading overlay message={loadingMessage} />}
   </>;
 }
