@@ -1,5 +1,5 @@
 import { useToast } from '../components/Feedback';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { BirthdayField } from '../components/BirthdayField';
@@ -60,8 +60,9 @@ const Field = styled.div`
   label span { color: var(--accent); }
 `;
 
-export function ProfileEditPage({ profile, onSave }: {
+export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   profile: Profile;
+  fromCommunity?: boolean;
   onSave: (profile: Profile) => void;
 }) {
   const navigate = useNavigate();
@@ -70,7 +71,10 @@ export function ProfileEditPage({ profile, onSave }: {
   const notify = useToast();
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [photoToCrop, setPhotoToCrop] = useState('');
-  const close = () => navigate('/profile', { replace: true });
+  const close = () => navigate(fromCommunity ? '/' : '/profile', { replace: true });
+  useEffect(() => {
+    if (fromCommunity) notify('커뮤니티에서 사용할 닉네임과 기본 프로필 정보를 입력해 주세요.');
+  }, [fromCommunity, notify]);
 
   async function selectPhoto(files: FileList | null) {
     if (!files?.length) return;
@@ -89,12 +93,12 @@ export function ProfileEditPage({ profile, onSave }: {
     event.preventDefault();
     const name = draft.name.trim();
     const nickname = draft.nickname.trim();
-    if (!name || !nickname) {
-      notify('이름과 커뮤니티 닉네임을 입력해 주세요.', 'alert');
+    if (!name || !nickname || !draft.birthday) {
+      notify('이름, 커뮤니티 닉네임과 생일을 입력해 주세요.', 'alert');
       return;
     }
     onSave({ ...draft, name, nickname });
-    close();
+    navigate(fromCommunity ? '/community' : '/profile', { replace: true });
   }
 
   return (
