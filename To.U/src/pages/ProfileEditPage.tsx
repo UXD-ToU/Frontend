@@ -1,5 +1,5 @@
 import { useToast } from '../components/Feedback';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { BirthdayField } from '../components/BirthdayField';
@@ -63,7 +63,8 @@ const Field = styled.div`
 export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   profile: Profile;
   fromCommunity?: boolean;
-  onSave: (profile: Profile) => void;
+  onSave: (profile: Profile) => Promise<void>;
+  fromCommunity?: boolean;
 }) {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -89,8 +90,9 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (savingRef.current) return;
     const name = draft.name.trim();
     const nickname = draft.nickname.trim();
     if (!name || !nickname || !draft.birthday) {
@@ -107,7 +109,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
       <Form onSubmit={save}>
         <Avatar>
           <img alt="프로필 사진" src={draft.photo || asset('profile-placeholder.png')} />
-          <button type="button" disabled={loadingPhoto} aria-label="프로필 사진 변경"
+          <button type="button" disabled={loadingPhoto || saving} aria-label="프로필 사진 변경"
             onClick={() => fileInput.current?.click()}>
             <img alt="" src={asset('profile-pencil.svg')} />
           </button>
@@ -119,12 +121,12 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
         <Fields>
           <Field>
             <label htmlFor="profile-name">이름 <span aria-hidden="true">*</span></label>
-            <FieldLine id="profile-name" required autoComplete="name" placeholder="이름을 입력해 주세요"
+            <FieldLine id="profile-name" maxLength={100} required autoComplete="name" placeholder="이름을 입력해 주세요"
               value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </Field>
           <Field>
             <label htmlFor="profile-nickname">커뮤니티 닉네임 <span aria-hidden="true">*</span></label>
-            <FieldLine id="profile-nickname" required autoComplete="nickname" placeholder="닉네임을 입력해 주세요"
+            <FieldLine id="profile-nickname" maxLength={30} required autoComplete="nickname" placeholder="닉네임을 입력해 주세요"
               value={draft.nickname} onChange={(event) => setDraft({ ...draft, nickname: event.target.value })} />
           </Field>
           <Field>
