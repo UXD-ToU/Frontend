@@ -119,7 +119,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   return (
     <MobileLayout>
       {(saving || loadingPhoto) && <CommunityLoading overlay message={saving ? '프로필을 저장하는 중이에요.' : '프로필 사진을 불러오는 중이에요.'} />}
-      <div inert={saving || loadingPhoto} style={{ display: 'contents', visibility: saving || loadingPhoto ? 'hidden' : undefined }}>
+      <div inert={saving || loadingPhoto} style={{ display: 'contents' }}>
       <PageHeader title="마이 프로필 수정" onBack={close} />
       <Form onSubmit={save}>
         <Avatar>
