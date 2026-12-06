@@ -31,6 +31,7 @@ const Toast = styled.p<{ $error: boolean }>`
   padding: 12px 20px;
   border-radius: ${({ $error }) => $error ? '200px' : '999px'};
   text-align: center;
+  white-space: pre-line;
   font-weight: 600;
   pointer-events: none;
 
