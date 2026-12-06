@@ -77,7 +77,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
     if (!savingRef.current) navigate(fromCommunity ? '/' : '/profile', { replace: true });
   };
   useEffect(() => {
-    if (fromCommunity) notify('커뮤니티에서 사용할 닉네임과 기본 프로필 정보를 입력해 주세요.');
+    if (fromCommunity) notify('커뮤니티에서 사용할 닉네임과\n기본 프로필 정보를 입력해 주세요.');
   }, [fromCommunity, notify]);
 
   async function selectPhoto(files: FileList | null) {
