@@ -107,7 +107,9 @@ const Toolbar = styled.div`
   border-top: 1px solid var(--line);
 
   button { display: flex; align-items: center; gap: 5px; min-height: 21px; color: var(--muted); font-size: 14px; }
-  button[aria-pressed=true] { color: #b13259; font-weight: 600; }
+  button[aria-pressed=true] { color: #d85b82; font-weight: 600; }
+  button[aria-pressed] > img { width: 15px; height: 14px; }
+  button[aria-pressed=false] > img { filter: grayscale(1) brightness(.72); }
 `;
 
 const Comments = styled.ul`
