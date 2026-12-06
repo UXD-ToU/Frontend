@@ -244,7 +244,7 @@ export function PostDetail({ post, onVote, onLike, onComment, onEdit, onDelete }
   post: Post;
   onVote: (choices: number[]) => void;
   onLike: () => void;
-  onComment: (text: string, parentId?: string) => void;
+  onComment: (text: string, parentId?: string) => Promise<boolean>;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
@@ -265,10 +265,10 @@ export function PostDetail({ post, onVote, onLike, onComment, onEdit, onDelete }
   }
   const notify = useToast();
 
-  function submitComment(event: FormEvent<HTMLFormElement>) {
+  async function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!message.trim()) return;
-    onComment(message.trim(), replyTo?.id);
+    if (!await onComment(message.trim(), replyTo?.id)) return;
     if (replyTo) {
       setReplyId(undefined);
       setReplyText('');
