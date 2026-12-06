@@ -165,7 +165,7 @@ export function CommunityComposer({ draft, setDraft, onClose, onPublish, pollPat
   return (
     <MobileLayout>
       {busy && <CommunityLoading overlay message="사진을 불러오는 중이에요." />}
-      <div inert={busy} style={{ display: 'contents', visibility: busy ? 'hidden' : undefined }}>
+      <div inert={busy} style={{ display: 'contents' }}>
       <PageHeader close title={editing ? "게시글 수정" : "글쓰기"} onBack={onClose} action={
         <Publish type="submit" form="community-post" disabled={!ready}>{editing ? "저장" : "등록"}</Publish>
       } />
