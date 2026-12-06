@@ -1,5 +1,5 @@
 import { useToast } from '../components/Feedback';
-import { useEffect, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { BirthdayField } from '../components/BirthdayField';
@@ -64,7 +64,6 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   profile: Profile;
   fromCommunity?: boolean;
   onSave: (profile: Profile) => Promise<void>;
-  fromCommunity?: boolean;
 }) {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -72,7 +71,11 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
   const notify = useToast();
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [photoToCrop, setPhotoToCrop] = useState('');
-  const close = () => navigate(fromCommunity ? '/' : '/profile', { replace: true });
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const close = () => {
+    if (!savingRef.current) navigate(fromCommunity ? '/' : '/profile', { replace: true });
+  };
   useEffect(() => {
     if (fromCommunity) notify('커뮤니티에서 사용할 닉네임과 기본 프로필 정보를 입력해 주세요.');
   }, [fromCommunity, notify]);
@@ -99,8 +102,17 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
       notify('이름, 커뮤니티 닉네임과 생일을 입력해 주세요.', 'alert');
       return;
     }
-    onSave({ ...draft, name, nickname });
-    navigate(fromCommunity ? '/community' : '/profile', { replace: true });
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSave({ ...draft, name, nickname });
+      navigate(fromCommunity ? '/community' : '/profile', { replace: true });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '프로필을 저장하지 못했어요.', 'alert');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -135,7 +147,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
               onChange={(birthday) => setDraft({ ...draft, birthday })} />
           </Field>
         </Fields>
-        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto}>저장하기</PrimaryButton></FormFooter>
+        <FormFooter><PrimaryButton type="submit" disabled={loadingPhoto || saving}>저장하기</PrimaryButton></FormFooter>
       </Form>
       {photoToCrop && <PhotoCrop title="프로필 사진 조정" source={photoToCrop} onCancel={() => setPhotoToCrop('')}
         onApply={(photo) => {
