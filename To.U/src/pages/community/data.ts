@@ -25,6 +25,7 @@ export type Comment = CommentEntry & { replies?: CommentEntry[] };
 
 export type Post = {
   id: string;
+  own?: boolean;
   category: Category;
   title: string;
   body: string;
