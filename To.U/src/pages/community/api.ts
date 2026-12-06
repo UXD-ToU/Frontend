@@ -27,11 +27,13 @@ async function authenticate(): Promise<Session> {
   return session;
 }
 function session(): Promise<Session> {
-  if (!pending) {
-    const task = navigator.locks ? navigator.locks.request(storageKey, authenticate) : authenticate();
-    pending = task.finally(() => { pending = undefined; });
-  }
-  return pending;
+  if (pending) return pending;
+  const task: Promise<Session> = navigator.locks
+    ? navigator.locks.request(storageKey, authenticate).then(value => value)
+    : authenticate();
+  const tracked = task.finally(() => { pending = undefined; });
+  pending = tracked;
+  return tracked;
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
