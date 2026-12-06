@@ -13,14 +13,22 @@ const Layer = styled.div<{ $overlay: boolean }>`
   justify-content: center;
   text-align: center;
   gap: 0;
-  background: transparent;
-  position: ${({ $overlay }) => $overlay ? 'fixed' : 'relative'};
-  ${({ $overlay }) => $overlay ? 'inset: 0; z-index: 100; max-width: var(--mobile-width); margin-inline: auto; touch-action: none;' : 'flex: 1; min-height: 55dvh;'}
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  max-width: var(--mobile-width);
+  margin-inline: auto;
+  touch-action: none;
+  box-sizing: border-box;
+  background: ${({ $overlay }) => $overlay
+    ? 'rgba(210, 210, 210, 0.48)'
+    : 'linear-gradient(180.033deg, #ffd9e1 0%, rgba(255,255,255,0) 99.987%), linear-gradient(180deg, rgba(255,255,255,.2) 72.567%, rgba(180,180,180,.04) 100%), #fff'};
+  transform: none;
   padding: 16px;
   color: var(--ink);
-  pointer-events: ${({ $overlay }) => $overlay ? 'auto' : 'none'};
+  pointer-events: auto;
   h2 { margin: 42px 0 4px; font-size: 24px; line-height: 1.3; letter-spacing: -.03em; font-weight: 600; }
-  p { margin: 0; font-size: 16px; color: #757575; font-weight: 500; letter-spacing: -.03em; }
+  p { margin: 0; font-size: 16px; color: ${({ $overlay }) => $overlay ? '#757575' : '#d4d4d4'}; font-weight: 500; letter-spacing: -.03em; }
 `;
 
 const Spinner = styled.div`

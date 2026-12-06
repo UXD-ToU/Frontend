@@ -102,7 +102,7 @@ export function Community() {
     {failed && <button type="button" onClick={reload}>다시 시도</button>}</MobileLayout>;
   return <>
     {failed && <p role="status">목록을 갱신하지 못했어요. <button type="button" onClick={reload}>다시 시도</button></p>}
-    <div inert={busy} style={{ visibility: busy ? 'hidden' : undefined }}>
+    <div inert={busy}>
     <Routes>
       <Route index element={<CommunityFeed posts={posts} onNew={beginPost} />} />
       <Route path="hot" element={<CommunityFeed posts={posts} board="hot" onNew={beginPost} />} />
