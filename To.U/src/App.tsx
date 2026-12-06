@@ -109,10 +109,7 @@ export function App() {
   const [gifts, setGifts] = useStoredRecords<WishlistGift>('tou:gifts:v1', initialWishlistGifts);
   const [tournaments, setTournaments] = useStoredRecords<CreatedTournament>('tou:tournaments:v1', []);
   const [hiddenSamples, setHiddenSamples] = useStoredRecords<string>('tou:hidden-tournament-samples:v1', []);
-  const [savedProfiles, setSavedProfiles] = useStoredRecords<Profile>('tou:profile:v1', []);
-  const profile = savedProfiles[0] ?? { name: '', nickname: '', birthday: '', photo: '' };
-  const profileComplete = Boolean(profile.name.trim() && profile.nickname.trim() && profile.birthday);
-  const fromCommunity = new URLSearchParams(search).get('from') === 'community';
+  const [profile, setProfile] = useState<Profile>({ name: '', nickname: '', birthday: '', photo: '' });
   const [notifications, setNotifications] = useState(true);
   const [profileStatus, setProfileStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const needsProfile = pathname === '/profile' || pathname.startsWith('/profile/') || pathname === '/community' || pathname.startsWith('/community/');
@@ -244,10 +241,10 @@ export function App() {
           onRemove={(id) => setFriendList((current) => current.map((friend) =>
             friend.id === id ? { ...friend, removed: true } : friend))} />} />
         <Route path="friends/:friendId/edit" element={<FriendEditorPage onSave={saveFriend} />} />
-        <Route path="community/*" element={profileComplete ? profileComplete ? <Community /> : <Navigate to="/profile/edit?from=community" replace /> : <Navigate to="/profile/edit?from=community" replace />} />
+        <Route path="community/*" element={profileComplete ? <Community /> : <Navigate to="/profile/edit?from=community" replace />} />
         <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
           onToggleNotifications={() => setNotifications((enabled) => !enabled)} />} />
-        <Route path="profile/edit" element={<ProfileEditPage profile={profile} fromCommunity={fromCommunity} onSave={(updated) => setSavedProfiles([updated])} />} />
+        <Route path="profile/edit" element={<ProfileEditPage profile={profile} fromCommunity={fromCommunity} onSave={async (updated) => { setProfile(await saveProfile(updated)); }} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </FriendsContext.Provider>
