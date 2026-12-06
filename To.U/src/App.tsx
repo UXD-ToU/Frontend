@@ -3,6 +3,7 @@ import { useStoredRecords } from './useStoredRecords';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { ConfirmDialog, useToast } from './components/Feedback';
+import { CommunityLoading } from './components/CommunityLoading';
 import { MobileLayout } from './components/MobileLayout';
 import { PageHeader } from './components/PageHeader';
 import { asset, PrimaryButton } from './styles';
@@ -197,7 +198,7 @@ export function App() {
   }
 
   if (needsProfile && profileStatus !== 'ready') return <MobileLayout showNav>
-    <p role="status">{profileStatus === 'error' ? '프로필을 불러오지 못했어요.' : '프로필을 확인하는 중이에요.'}</p>
+    {profileStatus === 'error' ? <p role="status">프로필을 불러오지 못했어요.</p> : <CommunityLoading message="프로필을 확인하는 중이에요." />}
     {profileStatus === 'error' && <button type="button" onClick={() => void loadProfile()}>다시 시도</button>}
   </MobileLayout>;
 

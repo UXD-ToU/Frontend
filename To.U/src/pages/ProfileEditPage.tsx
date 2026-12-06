@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { BirthdayField } from '../components/BirthdayField';
 import { FormFooter } from '../components/FormFooter';
+import { CommunityLoading } from '../components/CommunityLoading';
 import { MobileLayout } from '../components/MobileLayout';
 import { PageHeader } from '../components/PageHeader';
 import { PhotoCrop } from '../components/PhotoCrop';
@@ -117,6 +118,8 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
 
   return (
     <MobileLayout>
+      {(saving || loadingPhoto) && <CommunityLoading overlay message={saving ? '프로필을 저장하는 중이에요.' : '프로필 사진을 불러오는 중이에요.'} />}
+      <div inert={saving || loadingPhoto} style={{ display: 'contents', visibility: saving || loadingPhoto ? 'hidden' : undefined }}>
       <PageHeader title="마이 프로필 수정" onBack={close} />
       <Form onSubmit={save}>
         <Avatar>
@@ -154,6 +157,7 @@ export function ProfileEditPage({ profile, onSave, fromCommunity = false }: {
           setDraft((current) => ({ ...current, photo }));
           setPhotoToCrop('');
         }} />}
+      </div>
     </MobileLayout>
   );
 }
