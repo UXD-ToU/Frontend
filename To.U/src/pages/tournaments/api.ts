@@ -24,6 +24,7 @@ async function request<T>(path: string, body?: unknown, signal?: AbortSignal): P
     }),
   });
   if (!response.ok) {
+    if (response.status === 404 && path === '') throw new Error('토너먼트 생성 서버가 아직 연결되지 않았어요. 잠시 후 다시 시도해 주세요.');
     const error = await response.json().catch(() => ({}));
     throw new Error(typeof error.detail === 'string' ? error.detail : '토너먼트를 불러오지 못했어요. 다시 시도해 주세요.');
   }
