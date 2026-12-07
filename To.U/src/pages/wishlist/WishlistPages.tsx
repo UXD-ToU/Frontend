@@ -5,7 +5,8 @@ import { ConfirmDialog, useToast } from '../../components/Feedback';
 import { FloatingAction } from '../../components/FloatingAction';
 import { MobileLayout } from '../../components/MobileLayout';
 import { PageHeader } from '../../components/PageHeader';
-import { asset } from '../../styles';
+import { asset, PrimaryButton } from '../../styles';
+import { FormFooter } from '../../components/FormFooter';
 import { friendAvatar, useFriends } from '../friends/friendData';
 import {
   giftPath, selfRecipient, wishlistAsset, wishlistPath, type WishlistGift,
@@ -84,9 +85,9 @@ const Grid = styled.ul`
 const Empty = styled.div`
   margin-top: 32px;
   text-align: center;
-  color: #666;
-
-  a { display: inline-block; margin-top: 12px; text-decoration: underline; }
+  color: #aaa;
+  font-weight: 500;
+  font-size: 16px;
 `;
 
 const Info = styled.section`
@@ -208,7 +209,7 @@ function GiftPhoto({ gift }: { gift: WishlistGift }) {
 
 export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const visible = [selfRecipient, ...useFriends()].filter(({ id, removed }) =>
-    !removed || gifts.some((gift) => gift.friendId === id),
+    !removed,
   );
 
   return (
@@ -235,7 +236,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const navigate = useNavigate();
   const { friendId } = useParams();
   const { search, state } = useLocation();
-  const recipient = [selfRecipient, ...useFriends()].find(({ id }) => id === friendId);
+  const recipient = [selfRecipient, ...useFriends()].find(({ id, removed }) => id === friendId && !removed);
   if (!recipient) return <Navigate to="/wishlist" replace />;
 
   const fromHome = state?.fromHome === true;
@@ -245,7 +246,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
   const detailLink = (gift: WishlistGift) => giftPath(gift.id) + (grid ? '?view=grid' : '');
 
   return (
-    <MobileLayout showNav background={grid ? '#f7f7f7' : Pink}>
+    <MobileLayout background={grid && collection.length ? '#f7f7f7' : Pink}>
       <PageHeader onBack={() => navigate(fromHome ? '/' : '/wishlist')} title={
         <PersonHeading><strong>{recipient.id === 'tou' ? '나' : recipient.name}</strong>{recipient.id === 'tou' ? '를' : '을'} 위한 위시리스트</PersonHeading>
       } action={
@@ -254,7 +255,7 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
           {!grid && <img src={wishlistAsset('grid-icon.svg')} alt="" />}
         </ViewToggle>
       } />
-      {grid ? (
+      {grid && collection.length ? (
         <Grid>
           {collection.map((gift) => (
             <li key={gift.id}>
@@ -270,7 +271,10 @@ export function RecipientWishlistPage({ gifts }: { gifts: WishlistGift[] }) {
       {collection.length >= 2 && <FloatingAction to={`/tournaments/new/${recipient.id}`} state={{ fromHome, grid }}>
         <img src={asset('community/compose.svg')} alt="" />토너먼트 만들기
       </FloatingAction>}
-      {collection.length === 0 && <Empty>등록한 선물 후보가 없어요.<br /><Link to="/">선물 후보 등록하러 가기</Link></Empty>}
+      {collection.length === 0 && <>
+        <Empty>등록된 선물 후보가 없어요</Empty>
+        <FormFooter><PrimaryButton onClick={() => navigate('/')}>선물 후보 등록하러 가기</PrimaryButton></FormFooter>
+      </>}
     </MobileLayout>
   );
 }
