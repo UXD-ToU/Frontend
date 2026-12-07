@@ -39,7 +39,7 @@ const CandidateCard = styled.button`
     position: absolute;
     inset: 0;
     content: '';
-    background: rgb(0 0 0 / 23%);
+    background: rgb(38 38 38 / 30%);
     box-shadow: inset 0 0 0 2px #ffb1c6;
   }
   span {
@@ -51,12 +51,12 @@ const CandidateCard = styled.button`
     place-items: center;
     width: 21px;
     height: 21px;
-    border: 2px solid var(--accent);
-    border-radius: 5px;
+    border: 2px solid #ff7a9e;
+    border-radius: 4px;
     color: white;
     font-weight: 700;
   }
-  &[aria-pressed=true] span { background: var(--accent); }
+  &[aria-pressed=true] span { background: #ffb1c6; border-color: #ffb1c6; }
   p { margin: 7px 4px 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { color: var(--muted); font-size: 14px; }
   &:disabled { cursor: default; }
@@ -186,7 +186,7 @@ export function TournamentSelectionPage({ gifts, onCreate }: {
 }
 
 export function SharedTournamentPage({ records, gifts, onFinish }: {
-  records: CreatedTournament[]; gifts: WishlistGift[]; onFinish: (id: string) => void;
+  records: CreatedTournament[]; gifts: WishlistGift[]; onFinish: (id: string, winnerImage?: string) => void;
 }) {
   const { tournamentId = '' } = useParams();
   const { state } = useLocation();
@@ -204,7 +204,7 @@ export function SharedTournamentPage({ records, gifts, onFinish }: {
     getTournament(tournamentId, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       setData(result);
-      if (result.winnerId) onFinish(result.id);
+      if (result.winnerId) onFinish(result.id, result.candidates.find(({ id }) => id === result.winnerId)?.image ?? '');
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '토너먼트를 불러오지 못했어요.');
     });
