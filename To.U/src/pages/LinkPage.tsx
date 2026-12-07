@@ -37,7 +37,7 @@ export function LinkPage({ initialUrl, onAnalyze }: { initialUrl: string; onAnal
     try {
       if (!value) throw new Error();
       url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`);
-      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) throw new Error();
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || url.username || url.password || url.port) throw new Error();
     } catch {
       setInvalid(true);
       notify('올바른 상품 링크를 입력해 주세요.', 'alert');
