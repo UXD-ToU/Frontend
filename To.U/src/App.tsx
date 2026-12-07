@@ -21,7 +21,7 @@ import { LinkPage } from './pages/LinkPage';
 import { ProfilePage, type Profile } from './pages/ProfilePage';
 import { ProfileEditPage } from './pages/ProfileEditPage';
 import { SharedTournamentPage, TournamentSelectionPage } from './pages/tournaments/TournamentSelectionPage';
-import { getTournamentStatus, type CreatedTournament } from './pages/tournaments/api';
+import { getTournament, type CreatedTournament } from './pages/tournaments/api';
 import { TournamentMatchPage } from './pages/TournamentMatchPage';
 import { giftPath, initialWishlistGifts, type WishlistGift } from './pages/wishlist/data';
 import { WishlistEditFlow } from './pages/wishlist/WishlistEditFlow';
@@ -138,22 +138,22 @@ export function App() {
     if (pathname !== '/gifts/analyzing') setAnalysis(null);
   }, [pathname]);
 
-  const markTournamentComplete = useCallback((id: string) => {
-    setTournaments((current) => current.some((record) => record.id === id && !record.completed)
-      ? current.map((record) => record.id === id ? { ...record, completed: true } : record)
+  const markTournamentComplete = useCallback((id: string, winnerImage?: string) => {
+    setTournaments((current) => current.some((record) => record.id === id && (!record.completed || (winnerImage !== undefined && record.winnerImage !== winnerImage)))
+      ? current.map((record) => record.id === id ? { ...record, completed: true, winnerImage: winnerImage ?? record.winnerImage } : record)
       : current);
   }, [setTournaments]);
 
   useEffect(() => {
     if (pathname !== '/' && pathname !== '/tournaments') return;
-    const ongoing = tournaments.filter(({ completed }) => !completed);
+    const ongoing = tournaments.filter(({ completed, winnerImage }) => !completed || winnerImage === undefined);
     if (!ongoing.length) return;
 
     const controller = new AbortController();
     const refresh = () => {
       ongoing.forEach(({ id }) => {
-        void getTournamentStatus(id, controller.signal).then(({ winnerId }) => {
-          if (winnerId && !controller.signal.aborted) markTournamentComplete(id);
+        void getTournament(id, controller.signal).then(({ winnerId, candidates }) => {
+          if (winnerId && !controller.signal.aborted) markTournamentComplete(id, candidates.find((candidate) => candidate.id === winnerId)?.image ?? '');
         }).catch(() => { /* Retain the last known status while offline. */ });
       });
     };
@@ -239,8 +239,10 @@ export function App() {
         <Route path="friends" element={<FriendsPage />} />
         <Route path="friends/new" element={<FriendEditorPage onSave={saveFriend} />} />
         <Route path="friends/:friendId" element={<FriendDetailPage
-          onRemove={(id) => setFriendList((current) => current.map((friend) =>
-            friend.id === id ? { ...friend, removed: true } : friend))} />} />
+          onRemove={(id) => {
+            setFriendList((current) => current.map((friend) => friend.id === id ? { ...friend, removed: true } : friend));
+            setGifts((current) => current.filter((gift) => gift.friendId !== id));
+          }} />} />
         <Route path="friends/:friendId/edit" element={<FriendEditorPage onSave={saveFriend} />} />
         <Route path="community/*" element={profileComplete ? <Community /> : <Navigate to="/profile/edit?from=community" replace />} />
         <Route path="profile" element={<ProfilePage profile={profile} notifications={notifications}
