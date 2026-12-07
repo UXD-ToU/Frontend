@@ -17,8 +17,9 @@ export async function analyzeGift({ url, signal }: { url: string; signal?: Abort
       body: JSON.stringify({ url }),
       signal: controller.signal,
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => null);
     if (!response.ok) {
+      if (response.status === 404) throw new Error('상품 분석 서버의 주소를 확인해 주세요. 상품 정보는 직접 입력할 수 있어요.');
       throw new Error(typeof result?.message === 'string'
         ? result.message : '상품 분석에 실패했어요. 직접 입력해 주세요.');
     }
