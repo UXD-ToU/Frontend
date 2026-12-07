@@ -9,6 +9,7 @@ export type CreatedTournament = {
   thumbnail: string;
   count: number;
   completed?: boolean;
+  winnerImage?: string;
 };
 
 const base = import.meta.env.VITE_API_BASE_URL?.trim()
