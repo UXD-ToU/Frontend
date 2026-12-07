@@ -112,7 +112,7 @@ function GiftPhoto({ gift }: { gift: Candidate }) {
 }
 
 function Match({ tournament, creatorResult, onFinish }: {
-  tournament: Tournament; creatorResult?: boolean; onFinish: (id: string) => void;
+  tournament: Tournament; creatorResult?: boolean; onFinish: (id: string, winnerImage?: string) => void;
 }) {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -159,7 +159,7 @@ function Match({ tournament, creatorResult, onFinish }: {
       if (tournament.id) {
         const result = await finishTournament(tournament.id, step.choices);
         setFirstWinner(result.firstWinnerId);
-        onFinish(tournament.id);
+        onFinish(tournament.id, tournament.candidates.find(({ id }) => id === result.firstWinnerId)?.image ?? '');
       }
       setWinner(step.round[0]);
       setSelected(undefined);
@@ -229,7 +229,7 @@ function Match({ tournament, creatorResult, onFinish }: {
 }
 
 export function TournamentMatchPage({ creatorResult = false, onFinish }: {
-  creatorResult?: boolean; onFinish: (id: string) => void;
+  creatorResult?: boolean; onFinish: (id: string, winnerImage?: string) => void;
 }) {
   const { tournamentId, sampleId } = useParams();
   const navigate = useNavigate();
