@@ -82,8 +82,8 @@ export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false
   onToggle?: (id: string) => void;
 }) {
   const cards = [
-    ...records.map(({ id, recipientName, count, completed, thumbnail }) => ({
-      id, title: recipientName === '나' ? '나를 위한' : `${recipientName}을 위한`, count, ongoing: !completed, image: thumbnail,
+    ...records.map(({ id, recipientId, recipientName, completed, thumbnail, winnerImage }, index) => ({
+      id, title: recipientName === '나' ? '나를 위한' : `${recipientName}을 위한`, count: records.slice(index).filter((record) => record.recipientId === recipientId).length, ongoing: !completed, image: completed ? (winnerImage ?? thumbnail) : thumbnail,
       path: completed ? resultPath(id) : createdPath(id),
     })),
     ...tournaments.filter(({ id }) => !hiddenSamples.includes(id)).map(({ id, title, count, ongoing }) => ({
@@ -102,14 +102,14 @@ export function TournamentGrid({ records, hiddenSamples, limit, fromHome = false
           <>
             {image ? <img alt="" src={image} /> : <div className="placeholder" />}
             <span className="status">{ongoing ? '진행 중' : '진행 완료'}</span>
-            <p>{title}<br />토너먼트{count && ` (${count})`}</p>
+            <p>{title}<br />토너먼트{count && count > 1 ? ` (${count})` : ''}</p>
           </>
         );
         return (
           <Card key={id} $ongoing={ongoing}>
             {onToggle
               ? <SelectButton type="button" aria-pressed={checked}
-                aria-label={`${title} 토너먼트${count ? ` (${count})` : ''}`}
+                aria-label={`${title} 토너먼트${count && count > 1 ? ` (${count})` : ''}`}
                 onClick={() => onToggle(id)}>{content}<Selection aria-hidden="true">{checked ? '✓' : ''}</Selection></SelectButton>
               : <Link to={path} state={{ fromHome }}>{content}</Link>}
           </Card>
