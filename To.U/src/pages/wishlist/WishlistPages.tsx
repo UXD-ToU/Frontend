@@ -208,7 +208,7 @@ function GiftPhoto({ gift }: { gift: WishlistGift }) {
 }
 
 export function WishlistPage({ gifts }: { gifts: WishlistGift[] }) {
-  const visible = [selfRecipient, ...useFriends()].filter(({ id, removed }) =>
+  const visible = [selfRecipient, ...useFriends()].filter(({ removed }) =>
     !removed,
   );
 
